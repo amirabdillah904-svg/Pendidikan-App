@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alrifaie-pwa-v26';
+const CACHE_NAME = 'alrifaie-pwa-v30';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -38,7 +38,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
+        const isJsQrCdn = /jsqr/i.test(event.request.url);
+        if (response && (response.status === 200 || (isJsQrCdn && response.type === 'opaque')) && (response.type === 'basic' || isJsQrCdn)) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
         }

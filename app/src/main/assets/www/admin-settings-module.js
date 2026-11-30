@@ -779,6 +779,10 @@
       serverPayload.passwordHash = passwordHash;
     }
 
+    if (global.AppNotify) {
+      global.AppNotify.loading('Menyimpan akun Wali Santri...');
+    }
+
     try {
       if (global.google && global.google.script && global.google.script.run && typeof global.google.script.run.saveWaliSantriUser === 'function') {
         global.google.script.run
@@ -791,13 +795,13 @@
               writeLocalWaliAccounts(syncedList);
               renderWaliSantriTable();
             }
-            if (typeof global.Swal !== 'undefined') {
-              global.Swal.fire('Berhasil', 'Akun Wali Santri & hak aksesnya berhasil disimpan.', 'success');
+            if (global.AppNotify) {
+              global.AppNotify.success('Akun Tersimpan', 'Akun Wali Santri & hak aksesnya berhasil disimpan.');
             }
           })
           .withFailureHandler(() => {
-            if (typeof global.Swal !== 'undefined') {
-              global.Swal.fire('Tersimpan', 'Akun Wali Santri tersimpan di perangkat dan siap digunakan login.', 'success');
+            if (global.AppNotify) {
+              global.AppNotify.info('Tersimpan Lokal', 'Akun Wali Santri tersimpan di perangkat & siap digunakan.');
             }
           })
           .saveWaliSantriUser(serverPayload);
@@ -805,8 +809,8 @@
       }
     } catch (err) {}
 
-    if (typeof global.Swal !== 'undefined') {
-      global.Swal.fire('Berhasil', 'Akun Wali Santri & hak aksesnya berhasil disimpan.', 'success');
+    if (global.AppNotify) {
+      global.AppNotify.success('Akun Tersimpan', 'Akun Wali Santri & hak aksesnya berhasil disimpan.');
     }
   }
 
@@ -817,6 +821,9 @@
       const next = readLocalWaliAccounts().filter(x => String(x.id) !== targetId);
       writeLocalWaliAccounts(next);
       renderWaliSantriTable();
+      if (global.AppNotify) {
+        global.AppNotify.deleted('Akun Dihapus', 'Akun Wali Santri telah dihapus.');
+      }
       try {
         if (global.google && global.google.script && global.google.script.run && typeof global.google.script.run.deleteWaliSantriUser === 'function') {
           global.google.script.run
@@ -825,9 +832,6 @@
             .deleteWaliSantriUser(targetId);
         }
       } catch (e) {}
-      if (typeof global.Swal !== 'undefined') {
-        global.Swal.fire('Terhapus', 'Akun Wali Santri telah dihapus.', 'success');
-      }
     };
 
     if (typeof global.Swal !== 'undefined') {
@@ -1258,27 +1262,22 @@
     if (!baseSettings.appName) {
       baseSettings.appName = document.getElementById('setAppName')?.value || 'Departemen Pendidikan';
     }
+    if (global.AppNotify) global.AppNotify.loading('Menyimpan pengaturan...');
     try {
       if (global.google && global.google.script && global.google.script.run && typeof global.google.script.run.updateAppSettings === 'function') {
         global.google.script.run
           .withSuccessHandler(() => {
-            if (typeof global.Swal !== 'undefined') {
-              global.Swal.fire('Tersimpan', successText, 'success');
-            }
+            if (global.AppNotify) global.AppNotify.success('Tersimpan', successText);
           })
           .withFailureHandler(() => {
-            if (typeof global.Swal !== 'undefined') {
-              global.Swal.fire('Tersimpan Lokal', successText + ' (Akan disinkronkan ke server saat online).', 'info');
-            }
+            if (global.AppNotify) global.AppNotify.info('Tersimpan Lokal', successText + ' (Sinkron menyusul).');
           })
           .updateAppSettings(baseSettings);
         return;
       }
     } catch (err) {}
 
-    if (typeof global.Swal !== 'undefined') {
-      global.Swal.fire('Tersimpan', successText, 'success');
-    }
+    if (global.AppNotify) global.AppNotify.success('Tersimpan', successText);
   }
 
   // ===================== 3. PANTAUAN DATA OFFLINE MANGKRAK (ADMIN) & NOTIFIKASI LATAR BELAKANG =====================
@@ -1588,13 +1587,14 @@
       global.appSettings.driveConfig = cfg;
     }
 
+    if (global.AppNotify) global.AppNotify.loading('Menyimpan konfigurasi Drive...');
     try {
       if (global.google && global.google.script && global.google.script.run && typeof global.google.script.run.saveDriveBackupConfig === 'function') {
         global.google.script.run
           .withSuccessHandler(res => {
             renderDriveStatusUI(res);
-            if (typeof global.Swal !== 'undefined') {
-              global.Swal.fire('Tersimpan', 'Konfigurasi cadangan otomatis Google Drive berhasil disimpan.', 'success');
+            if (global.AppNotify) {
+              global.AppNotify.success('Tersimpan', 'Konfigurasi cadangan Google Drive berhasil disimpan.');
             }
           })
           .withFailureHandler(() => {

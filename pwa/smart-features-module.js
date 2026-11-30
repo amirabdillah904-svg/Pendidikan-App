@@ -714,24 +714,23 @@
       }
     } catch (err) {}
 
-    if (typeof global.Swal !== 'undefined') {
+    if (global.AppNotify) {
       if (autoRejected) {
-        global.Swal.fire(
-          'Izin Otomatis Tertolak',
-          catatanAdmin + ' Silakan hubungi Admin jika ada keperluan mendesak.',
-          'error'
-        );
+        global.AppNotify.error('Izin Otomatis Tertolak', catatanAdmin || 'Pengajuan melebihi batas waktu.');
       } else {
-        global.Swal.fire('Pengajuan Terkirim', initialStatus === 'Disetujui'
-          ? 'Izin langsung disetujui & otomatis terhubung ke absensi Musyrif/Pengajar.'
-          : 'Pengajuan izin Anda berhasil dikirim dan menunggu persetujuan Admin.', 'success');
+        global.AppNotify.success(
+          initialStatus === 'Disetujui' ? 'Izin Disetujui' : 'Pengajuan Terkirim',
+          initialStatus === 'Disetujui'
+            ? 'Otomatis terhubung ke absensi Musyrif/Pengajar.'
+            : 'Pengajuan izin dikirim & menunggu persetujuan Admin.'
+        );
       }
     }
   }
 
   function approveOrRejectIzin(id, nextStatus) {
     if (!canApproveIzin()) {
-      if (typeof global.Swal !== 'undefined') global.Swal.fire('Akses Ditolak', 'Hanya Admin yang dapat menyetujui atau menolak pengajuan izin.', 'error');
+      if (global.AppNotify) global.AppNotify.error('Akses Ditolak', 'Hanya Admin yang dapat memproses pengajuan izin.');
       return;
     }
     const approver = (global.session && global.session.name) ? global.session.name : 'Admin';
@@ -751,15 +750,12 @@
       }
     } catch (e) {}
 
-    if (typeof global.Swal !== 'undefined') {
-      global.Swal.fire({
-        toast: true,
-        position: 'top',
-        icon: nextStatus === 'Disetujui' ? 'success' : 'info',
-        title: nextStatus === 'Disetujui' ? 'Izin disetujui Admin & terhubung ke absensi' : 'Pengajuan izin ditolak Admin',
-        showConfirmButton: false,
-        timer: 2200
-      });
+    if (global.AppNotify) {
+      if (nextStatus === 'Disetujui') {
+        global.AppNotify.success('Izin Disetujui', 'Terhubung otomatis ke absensi.');
+      } else {
+        global.AppNotify.info('Izin Ditolak', 'Status pengajuan diperbarui.');
+      }
     }
   }
 
@@ -779,6 +775,7 @@
     writeLocalIzin(next);
     renderIzinDigitalUI();
     renderRoleBentoDashboard();
+    if (global.AppNotify) global.AppNotify.deleted('Izin Dihapus', 'Pengajuan izin berhasil dihapus.');
     try {
       if (global.google && global.google.script && global.google.script.run && typeof global.google.script.run.deleteIzinDigital === 'function') {
         global.google.script.run.withSuccessHandler(() => {}).withFailureHandler(() => {}).deleteIzinDigital(id);
@@ -2254,55 +2251,55 @@
 
       const canViewRekap = typeof global.hasPerm === 'function' ? global.hasPerm('rekap') : true;
 
-      root.innerHTML = `<div class="space-y-2">
-        <!-- Kartu Pencarian Nama Anak (Ringkas) -->
-        <div class="bento-card p-3 border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/75 via-white to-teal-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-teal-950/20 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-xs shrink-0 text-[11px]">
+      root.innerHTML = `<div class="space-y-3">
+        <div class="bento-card p-3.5 border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/75 via-white to-teal-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-teal-950/20 space-y-2.5">
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-xs shrink-0 text-sm">
                 <i class="fa-solid fa-magnifying-glass"></i>
               </div>
               <div class="min-w-0">
                 <h3 class="text-xs font-extrabold text-slate-900 dark:text-white truncate">Cari Putra / Putri (${dir.length})</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Pantau kehadiran &amp; catatan bulan ini</p>
               </div>
             </div>
-            ${hasSelectedChild ? `<button type="button" onclick="window.AlRifaieSmart.clearWaliChildSelection()" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0"><i class="fa-solid fa-rotate mr-1"></i>Ganti</button>` : ''}
+            ${hasSelectedChild ? `<button type="button" onclick="window.AlRifaieSmart.clearWaliChildSelection()" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 shrink-0 active:scale-95 transition-transform"><i class="fa-solid fa-rotate mr-1"></i>Ganti</button>` : ''}
           </div>
           <div class="relative">
-            <i class="fa-solid fa-user-graduate text-emerald-500 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input type="text" id="waliChildSearchInput" value="${escHtml(hasSelectedChild ? '' : waliChildSearchQuery)}" oninput="window.AlRifaieSmart.onWaliChildSearchInput(this.value)" placeholder="Ketik nama santri (min. 2 huruf)..." autocomplete="off" class="clean-input w-full pl-8 pr-8 py-2 text-xs font-semibold">
-            <button type="button" onclick="window.AlRifaieSmart.onWaliChildSearchInput(''); const el=document.getElementById('waliChildSearchInput'); if(el){el.value=''; el.focus();}" aria-label="Bersihkan pencarian" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+            <i class="fa-solid fa-user-graduate text-emerald-500 text-sm absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text" id="waliChildSearchInput" value="${escHtml(hasSelectedChild ? '' : waliChildSearchQuery)}" oninput="window.AlRifaieSmart.onWaliChildSearchInput(this.value)" placeholder="Ketik nama santri (min. 2 huruf)..." autocomplete="off" class="clean-input w-full min-h-[44px] pl-10 pr-10 py-2.5 text-xs font-semibold">
+            <button type="button" onclick="window.AlRifaieSmart.onWaliChildSearchInput(''); const el=document.getElementById('waliChildSearchInput'); if(el){el.value=''; el.focus();}" aria-label="Bersihkan pencarian" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark text-sm"></i></button>
           </div>
-          <div id="waliChildSearchResults" class="space-y-1"></div>
+          <div id="waliChildSearchResults" class="space-y-1.5"></div>
         </div>
 
-        ${hasSelectedChild ? `<div class="bento-card p-3 border-l-4 border-l-emerald-600 space-y-2">
-          <div class="flex items-center justify-between gap-2">
+        ${hasSelectedChild ? `<div class="bento-card p-3.5 border-l-4 border-l-emerald-600 space-y-3">
+          <div class="flex items-center justify-between gap-2.5">
             <div class="min-w-0">
-              <h3 class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escHtml(displayChildName)}</h3>
-              <p class="text-[10px] text-slate-500 truncate">${escHtml(childMeta)}</p>
+              <h3 class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${escHtml(displayChildName)}</h3>
+              <p class="text-[11px] text-slate-500 truncate">${escHtml(childMeta)}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="const c=document.getElementById('waliMiniCalWrap'); if(c) c.classList.toggle('hidden');" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[10px] font-bold"><i class="fa-solid fa-calendar-days mr-1"></i>Kalender</button>
-              ${canViewRekap ? `<button type="button" onclick="window.AlRifaieSmart.openRekapForWaliChild('${escJsAttr(displayChildName)}')" class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">Rekap</button>` : ''}
+              <button type="button" onclick="const c=document.getElementById('waliMiniCalWrap'); if(c) c.classList.toggle('hidden');" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold active:scale-95 transition-transform"><i class="fa-solid fa-calendar-days mr-1"></i>Kalender</button>
+              ${canViewRekap ? `<button type="button" onclick="window.AlRifaieSmart.openRekapForWaliChild('${escJsAttr(displayChildName)}')" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold active:scale-95 transition-transform">Rekap</button>` : ''}
             </div>
           </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <div class="py-1.5 px-2 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 text-center">
-              <div class="text-[9px] font-bold text-emerald-700 dark:text-emerald-300 uppercase">Hadir</div>
-              <div class="text-base font-extrabold text-emerald-800 dark:text-emerald-200 leading-tight">${cH}</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="py-2.5 px-2 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/40 text-center">
+              <div class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase">Hadir</div>
+              <div class="text-lg font-extrabold text-emerald-800 dark:text-emerald-200 leading-tight mt-0.5">${cH}</div>
             </div>
-            <div class="py-1.5 px-2 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 text-center">
-              <div class="text-[9px] font-bold text-amber-700 dark:text-amber-300 uppercase">Izin</div>
-              <div class="text-base font-extrabold text-amber-800 dark:text-amber-200 leading-tight">${cI}</div>
+            <div class="py-2.5 px-2 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 text-center">
+              <div class="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase">Izin</div>
+              <div class="text-lg font-extrabold text-amber-800 dark:text-amber-200 leading-tight mt-0.5">${cI}</div>
             </div>
-            <div class="py-1.5 px-2 rounded-xl bg-red-50/90 dark:bg-red-950/40 text-center">
-              <div class="text-[9px] font-bold text-red-700 dark:text-red-300 uppercase">Alpa</div>
-              <div class="text-base font-extrabold text-red-800 dark:text-red-200 leading-tight">${cA}</div>
+            <div class="py-2.5 px-2 rounded-2xl bg-red-50/90 dark:bg-red-950/40 text-center">
+              <div class="text-[10px] font-bold text-red-700 dark:text-red-300 uppercase">Alpa</div>
+              <div class="text-lg font-extrabold text-red-800 dark:text-red-200 leading-tight mt-0.5">${cA}</div>
             </div>
           </div>
           <div id="waliMiniCalWrap" class="hidden pt-1">${buildWaliMiniCalendarHtml(allChildRecs)}</div>
-          ${pelNotes.length ? `<div class="px-2.5 py-1.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 text-[10px] text-amber-800 dark:text-amber-200 truncate"><i class="fa-solid fa-note-sticky mr-1"></i><b>${escHtml(pelNotes[0].tanggal)}:</b> ${escHtml(pelNotes[0].ket)}</div>` : ''}
+          ${pelNotes.length ? `<div class="px-3 py-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 text-[11px] text-amber-800 dark:text-amber-200 truncate"><i class="fa-solid fa-note-sticky mr-1.5"></i><b>${escHtml(pelNotes[0].tanggal)}:</b> ${escHtml(pelNotes[0].ket)}</div>` : ''}
         </div>` : ''}
       </div>`;
 
@@ -2312,7 +2309,7 @@
       return;
     }
 
-    // ===== 2. BERANDA MUSYRIF & PENGAJAR (RINGKAS + PERINGATAN VALID TERKUNCI KETAT PER KAMAR/KELAS) =====
+    // ===== 2. BERANDA MUSYRIF & PENGAJAR (LEGA + PERINGATAN VALID TERKUNCI KETAT PER KAMAR/KELAS) =====
     if (role === 'musyrif' || role === 'pengajar') {
       const assign = resolveStaffAssignment(sess);
       const actType = assign.type || (role === 'musyrif' ? 'wb' : 'takhassus');
@@ -2334,57 +2331,57 @@
 
       let alertHtml = '';
       if (!hasLockedAssignment) {
-        alertHtml = `<div class="bento-card px-3 py-2 flex items-center gap-2.5 border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/25">
-          <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-lock text-xs"></i></div>
+        alertHtml = `<div class="bento-card p-3.5 flex items-center gap-3 border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/25">
+          <div class="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 text-sm"><i class="fa-solid fa-lock"></i></div>
           <div class="min-w-0">
-            <div class="text-[11px] font-bold text-amber-800 dark:text-amber-300 truncate">${role === 'musyrif' ? 'Kamar Binaan' : 'Kelas Binaan'} Belum Tertaut</div>
-            <div class="text-[10px] text-slate-500 truncate">Hubungi Admin untuk menautkan ${role === 'musyrif' ? 'kamar' : 'kelas'} Anda.</div>
+            <div class="text-xs font-bold text-amber-800 dark:text-amber-300 truncate">${role === 'musyrif' ? 'Kamar Binaan' : 'Kelas Binaan'} Belum Tertaut</div>
+            <div class="text-[11px] text-slate-500 truncate mt-0.5">Hubungi Admin untuk menautkan ${role === 'musyrif' ? 'kamar' : 'kelas'} Anda.</div>
           </div>
         </div>`;
       } else if (problematicList.length) {
         const urgentCnt = problematicList.filter(p => p.isUrgent).length;
-        alertHtml = `<div class="bento-card p-2.5 border-l-4 border-l-red-500 bg-gradient-to-r from-red-50/85 via-white to-amber-50/45 dark:from-red-950/35 dark:via-slate-900 dark:to-amber-950/20 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <div class="w-7 h-7 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                <i class="fa-solid fa-bell text-[11px]"></i>
+        alertHtml = `<div class="bento-card p-3.5 border-l-4 border-l-red-500 bg-gradient-to-r from-red-50/85 via-white to-amber-50/45 dark:from-red-950/35 dark:via-slate-900 dark:to-amber-950/20 space-y-2.5">
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-2xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-xs text-sm">
+                <i class="fa-solid fa-bell"></i>
               </div>
               <div class="min-w-0">
-                <div class="text-[11.5px] font-extrabold text-red-700 dark:text-red-300 truncate">Peringatan ${roleTitle}: ${problematicList.length} Santri${urgentCnt ? ` (${urgentCnt} Prioritas)` : ''}</div>
-                <div class="text-[9.5px] text-slate-500 dark:text-slate-400 truncate">${escHtml(assign.label)} &bull; Mohon segera diberi peringatan</div>
+                <div class="text-xs font-extrabold text-red-700 dark:text-red-300 truncate">Peringatan ${roleTitle}: ${problematicList.length} Santri${urgentCnt ? ` (${urgentCnt} Prioritas)` : ''}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escHtml(assign.label)} &bull; Mohon segera diberi peringatan</div>
               </div>
             </div>
-            <button type="button" onclick="window.AlRifaieSmart.openStaffWarningDetailSheet()" class="px-2.5 py-1.5 rounded-lg bg-red-100/90 dark:bg-red-950/70 text-red-700 dark:text-red-300 text-[10px] font-extrabold shrink-0 whitespace-nowrap hover:bg-red-200/80 transition-colors">
+            <button type="button" onclick="window.AlRifaieSmart.openStaffWarningDetailSheet()" class="min-h-[34px] px-3 py-1.5 rounded-xl bg-red-100/90 dark:bg-red-950/70 text-red-700 dark:text-red-300 text-[11px] font-extrabold shrink-0 whitespace-nowrap hover:bg-red-200/80 active:scale-95 transition-all">
               Detail (${problematicList.length})
             </button>
           </div>
-          <div class="flex gap-2 overflow-x-auto no-scrollbar snap-x pb-0.5">
+          <div class="flex gap-2.5 overflow-x-auto no-scrollbar snap-x pb-0.5">
             ${problematicList.slice(0, 10).map(p => {
               const lastDt = p.alpaDates.length ? p.alpaDates[p.alpaDates.length - 1].slice(5) : '';
-              return `<div onclick="window.AlRifaieSmart.openStaffWarningDetailSheet()" class="snap-start shrink-0 w-[188px] p-2 rounded-xl bg-white/95 dark:bg-slate-900/90 border ${p.isUrgent ? 'border-red-300/90 dark:border-red-900/70' : 'border-amber-200/90 dark:border-amber-900/60'} cursor-pointer space-y-1">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-[11px] font-extrabold text-slate-900 dark:text-white truncate">${escHtml(p.nama)}</span>
-                  <span class="w-2 h-2 rounded-full shrink-0 ${p.isUrgent ? 'bg-red-500' : 'bg-amber-500'}"></span>
+              return `<div onclick="window.AlRifaieSmart.openStaffWarningDetailSheet()" class="snap-start shrink-0 w-[228px] p-3 rounded-2xl bg-white/95 dark:bg-slate-900/90 border ${p.isUrgent ? 'border-red-300/90 dark:border-red-900/70' : 'border-amber-200/90 dark:border-amber-900/60'} cursor-pointer space-y-1.5">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escHtml(p.nama)}</span>
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0 ${p.isUrgent ? 'bg-red-500' : 'bg-amber-500'}"></span>
                 </div>
-                <div class="flex flex-wrap items-center gap-1">
-                  ${p.alpa > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300">${p.alpa}x Alpa${lastDt ? ' (' + escHtml(lastDt) + ')' : ''}</span>` : ''}
-                  ${p.pelCount > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300">${p.pelCount} Pelanggaran</span>` : ''}
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${p.alpa > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300">${p.alpa}x Alpa${lastDt ? ' (' + escHtml(lastDt) + ')' : ''}</span>` : ''}
+                  ${p.pelCount > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300">${p.pelCount} Pelanggaran</span>` : ''}
                 </div>
-                <div class="text-[9.5px] text-rose-700 dark:text-rose-300 font-semibold truncate">${p.pelList.length ? escHtml(p.pelList[0]) : `Segera beri peringatan (${roleTitle.toLowerCase()})`}</div>
+                <div class="text-[10.5px] text-rose-700 dark:text-rose-300 font-semibold truncate">${p.pelList.length ? escHtml(p.pelList[0]) : `Segera beri peringatan (${roleTitle.toLowerCase()})`}</div>
               </div>`;
             }).join('')}
           </div>
         </div>`;
       } else {
-        alertHtml = `<div class="bento-card px-3 py-2 flex items-center justify-between gap-2 border border-emerald-200/70 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-shield-heart text-xs"></i></div>
+        alertHtml = `<div class="bento-card p-3.5 flex items-center justify-between gap-3 border border-emerald-200/70 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 text-sm"><i class="fa-solid fa-shield-heart"></i></div>
             <div class="min-w-0">
-              <div class="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 truncate">${escHtml(assign.label)} Tertib &amp; Aman</div>
-              <div class="text-[10px] text-slate-500 truncate">Tidak ada santri alpa/melanggar bulan ${escHtml(monthLabel)}.</div>
+              <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300 truncate">${escHtml(assign.label)} Tertib &amp; Aman</div>
+              <div class="text-[11px] text-slate-500 truncate mt-0.5">Tidak ada santri alpa/melanggar bulan ${escHtml(monthLabel)}.</div>
             </div>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 shrink-0"><i class="fa-solid fa-check mr-0.5"></i>Valid</span>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 shrink-0"><i class="fa-solid fa-check mr-1"></i>Valid</span>
         </div>`;
       }
 
@@ -2394,26 +2391,26 @@
         : (dlInfo.passed ? 'border-red-300/70 bg-red-50/60 dark:bg-red-950/30' : '');
       const showStaffIzinCard = hasAccessIzin();
 
-      root.innerHTML = `<div class="space-y-2">
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="window.AlRifaieSmart.startQuickScanForStaff('${actType}', '${safeTargetAttr}')" class="bento-card p-3 text-left bg-gradient-to-br from-emerald-600 via-teal-600 to-indigo-700 text-white border-0 shadow-md hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-between gap-2 min-h-[68px]">
+      root.innerHTML = `<div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+          <button type="button" onclick="window.AlRifaieSmart.startQuickScanForStaff('${actType}', '${safeTargetAttr}')" class="bento-card p-3.5 text-left bg-gradient-to-br from-emerald-600 via-teal-600 to-indigo-700 text-white border-0 shadow-md hover:brightness-105 active:scale-[0.97] transition-all flex items-center justify-between gap-2.5 min-h-[84px]">
             <div class="min-w-0">
-              <div class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-100">Aksi Cepat</div>
-              <div class="text-xs sm:text-sm font-extrabold leading-tight mt-0.5">Scan QR / NFC</div>
-              <div class="text-[10px] text-emerald-100/90 truncate mt-0.5">${escHtml(assign.label)}</div>
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-100">Aksi Cepat</div>
+              <div class="text-sm font-extrabold leading-tight mt-0.5">Absen &amp; Scan</div>
+              <div class="text-[11px] text-emerald-100/90 truncate mt-0.5">${escHtml(assign.label)}</div>
             </div>
-            <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-base shrink-0">
+            <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-lg shrink-0">
               <i class="fa-solid fa-qrcode"></i>
             </div>
           </button>
 
-          <div class="bento-card p-3 flex flex-col justify-between gap-1 min-h-[68px] ${deadlineCardCls}">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 truncate">Batas ${escHtml(dlInfo.time || '-')} WIB</span>
-              ${showStaffIzinCard ? `<button type="button" onclick="window.AlRifaieSmart.openIzinFormSheet()" class="px-2 py-0.5 rounded-md bg-emerald-100/90 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 text-[9.5px] font-extrabold shrink-0 hover:bg-emerald-200">Izin</button>` : `<i class="fa-solid fa-stopwatch text-xs text-indigo-500"></i>`}
+          <div class="bento-card p-3.5 flex flex-col justify-between gap-1.5 min-h-[84px] ${deadlineCardCls}">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 truncate">Batas ${escHtml(dlInfo.time || '-')} WIB</span>
+              ${showStaffIzinCard ? `<button type="button" onclick="window.AlRifaieSmart.openIzinFormSheet()" class="min-h-[28px] px-2.5 py-1 rounded-lg bg-emerald-100/90 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-extrabold shrink-0 hover:bg-emerald-200 active:scale-95 transition-all">Izin</button>` : `<i class="fa-solid fa-stopwatch text-sm text-indigo-500"></i>`}
             </div>
-            <div id="bentoDeadlineCountdownText" class="text-xs sm:text-sm font-extrabold truncate ${dlInfo.urgent ? 'text-amber-700 dark:text-amber-300' : (dlInfo.passed ? 'text-red-600 dark:text-red-400' : 'text-indigo-700 dark:text-indigo-300')}">${escHtml(dlInfo.text)}</div>
-            <div class="text-[9.5px] text-slate-500 truncate">${actType === 'wb' ? 'Wajib Belajar' : 'Takhassus'}</div>
+            <div id="bentoDeadlineCountdownText" class="text-sm font-extrabold truncate ${dlInfo.urgent ? 'text-amber-700 dark:text-amber-300' : (dlInfo.passed ? 'text-red-600 dark:text-red-400' : 'text-indigo-700 dark:text-indigo-300')}">${escHtml(dlInfo.text)}</div>
+            <div class="text-[11px] text-slate-500 truncate">${actType === 'wb' ? 'Wajib Belajar' : 'Takhassus'}</div>
           </div>
         </div>
         ${alertHtml}
@@ -2421,7 +2418,7 @@
       return;
     }
 
-    // ===== 3. BERANDA ADMIN & PENGURUS (SINGLE-ROW COMPACT KPI STRIP — HEMAT RUANG VERTIKAL) =====
+    // ===== 3. BERANDA ADMIN & PENGURUS (GRID 2x2 LEGA DI HP, 4 KOLOM DI TABLET/DESKTOP) =====
     if (role === 'admin' || role === 'user') {
       const isAdmin = role === 'admin';
       const syncedMissing = getLatestSyncedMissingToday();
@@ -2444,45 +2441,45 @@
 
       const canOpenAdmin = isAdmin || (typeof global.hasPerm === 'function' && global.hasPerm('admin'));
       const fourthTileHtml = canOpenAdmin
-        ? `<button type="button" onclick="switchTab('admin'); setTimeout(() => window.AlRifaieAdminSettings && window.AlRifaieAdminSettings.switchAdminCategory('offline'), 120);" class="bento-card p-2.5 text-left hover:border-amber-400 active:scale-[0.98] transition-all min-h-[68px] flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs"><i class="fa-solid fa-cloud-arrow-up"></i></span>
-              <span class="text-base font-extrabold text-slate-900 dark:text-white leading-none">${offlinePending}</span>
+        ? `<button type="button" onclick="switchTab('admin'); setTimeout(() => window.AlRifaieAdminSettings && window.AlRifaieAdminSettings.switchAdminCategory('offline'), 120);" class="bento-card p-3.5 text-left hover:border-amber-400 active:scale-[0.97] transition-all min-h-[84px] flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+              <span class="text-lg font-extrabold text-slate-900 dark:text-white leading-none">${offlinePending}</span>
             </div>
-            <div class="text-[10px] font-bold text-slate-600 dark:text-slate-300 truncate mt-1.5">${offlinePending > 0 ? 'Antrean' : 'Sync OK'}</div>
+            <div class="text-[11.5px] font-bold text-slate-700 dark:text-slate-200 truncate">${offlinePending > 0 ? 'Antrean Offline' : 'Sinkronisasi OK'}</div>
           </button>`
-        : `<button type="button" onclick="switchTab('tunggakan')" class="bento-card p-2.5 text-left hover:border-amber-400 active:scale-[0.98] transition-all min-h-[68px] flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs"><i class="fa-solid fa-list-check"></i></span>
-              <span class="text-[9px] font-bold text-emerald-600">Pantau</span>
+        : `<button type="button" onclick="switchTab('tunggakan')" class="bento-card p-3.5 text-left hover:border-amber-400 active:scale-[0.97] transition-all min-h-[84px] flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-list-check"></i></span>
+              <span class="text-[11px] font-extrabold text-emerald-600">Pantau</span>
             </div>
-            <div class="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate mt-1.5">Tunggakan</div>
+            <div class="text-[11.5px] font-bold text-slate-700 dark:text-slate-200 truncate">Tunggakan</div>
           </button>`;
 
-      const colsCls = isAdmin ? 'grid-cols-4' : 'grid-cols-2';
-      root.innerHTML = `<div class="grid ${colsCls} gap-2">
-        <button type="button" onclick="window.AlRifaieSmart.openMissingMonitorSheet()" class="bento-card p-2.5 text-left hover:border-red-400 active:scale-[0.98] transition-all min-h-[68px] flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="w-7 h-7 rounded-lg ${totalMissing === 0 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400'} flex items-center justify-center text-xs"><i class="fa-solid ${totalMissing === 0 ? 'fa-circle-check' : 'fa-clock-rotate-left'}"></i></span>
-            <span class="text-base font-extrabold text-slate-900 dark:text-white leading-none">${escHtml(String(totalMissing))}</span>
+      const colsCls = isAdmin ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2';
+      root.innerHTML = `<div class="grid ${colsCls} gap-2.5 sm:gap-3">
+        <button type="button" onclick="window.AlRifaieSmart.openMissingMonitorSheet()" class="bento-card p-3.5 text-left hover:border-red-400 active:scale-[0.97] transition-all min-h-[84px] flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="w-10 h-10 rounded-xl ${totalMissing === 0 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400'} flex items-center justify-center text-sm shrink-0"><i class="fa-solid ${totalMissing === 0 ? 'fa-circle-check' : 'fa-clock-rotate-left'}"></i></span>
+            <span class="text-lg font-extrabold text-slate-900 dark:text-white leading-none">${escHtml(String(totalMissing))}</span>
           </div>
-          <div class="text-[10px] font-bold text-slate-600 dark:text-slate-300 truncate mt-1.5">Belum Absen</div>
+          <div class="text-[11.5px] font-bold text-slate-700 dark:text-slate-200 truncate">Belum Absen</div>
         </button>
 
-        ${isAdmin ? `<button type="button" onclick="switchTab('izin')" class="bento-card p-2.5 text-left hover:border-emerald-400 active:scale-[0.98] transition-all min-h-[68px] flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs"><i class="fa-solid fa-file-circle-check"></i></span>
-            <span class="text-base font-extrabold ${pendingIzin > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'} leading-none">${pendingIzin}</span>
+        ${isAdmin ? `<button type="button" onclick="switchTab('izin')" class="bento-card p-3.5 text-left hover:border-emerald-400 active:scale-[0.97] transition-all min-h-[84px] flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-file-circle-check"></i></span>
+            <span class="text-lg font-extrabold ${pendingIzin > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'} leading-none">${pendingIzin}</span>
           </div>
-          <div class="text-[10px] font-bold text-slate-600 dark:text-slate-300 truncate mt-1.5">Izin Staf</div>
+          <div class="text-[11.5px] font-bold text-slate-700 dark:text-slate-200 truncate">Izin Staf</div>
         </button>` : ''}
 
-        ${isAdmin ? `<button type="button" onclick="window.AlRifaieSmart.openSuratDisiplinForPerson('santri','')" class="bento-card p-2.5 text-left hover:border-indigo-400 active:scale-[0.98] transition-all min-h-[68px] flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-xs"><i class="fa-solid fa-file-signature"></i></span>
-            <span class="text-[9px] font-extrabold text-indigo-600 dark:text-indigo-400">PDF</span>
+        ${isAdmin ? `<button type="button" onclick="window.AlRifaieSmart.openSuratDisiplinForPerson('santri','')" class="bento-card p-3.5 text-left hover:border-indigo-400 active:scale-[0.97] transition-all min-h-[84px] flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-file-signature"></i></span>
+            <span class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-[10px] font-extrabold text-indigo-600 dark:text-indigo-300">PDF</span>
           </div>
-          <div class="text-[10px] font-bold text-slate-600 dark:text-slate-300 truncate mt-1.5">Surat Alpa</div>
+          <div class="text-[11.5px] font-bold text-slate-700 dark:text-slate-200 truncate">Surat Alpa</div>
         </button>` : ''}
 
         ${fourthTileHtml}

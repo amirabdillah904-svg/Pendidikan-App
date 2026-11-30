@@ -35,6 +35,8 @@
   let qrLastCode = '';
   let qrLastTime = 0;
   let qrBarcodeDetector = null;
+  let qrBarcodeDetectorDisabled = false;
+  let qrCameraStartSeq = 0;
   let qrCanvas = null;
   let qrCanvasCtx = null;
   let jsQrLoadingPromise = null;
@@ -769,47 +771,72 @@
       badgeMini.push('<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-[9px] font-bold"><i class="fa-solid fa-triangle-exclamation text-[8px]"></i>' + escAttr(pelArr.join(', ')) + '</span>');
     }
 
+    const jsType = String(type || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const jsNama = String(nama || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
     let statusCellHtml = '';
     let rowBg = 'hover:bg-slate-50 dark:hover:bg-slate-800/50';
 
     if (isHadir) {
       rowBg = 'bg-emerald-50/75 dark:bg-emerald-950/25';
-      statusCellHtml = `<div class="flex items-center justify-end gap-2">
-        <div class="inline-flex flex-col items-end gap-0.5">
+      statusCellHtml = `<div class="flex flex-col items-end gap-1.5">
+        <div class="inline-flex items-center gap-1.5">
           <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-700">
             <i class="fa-solid fa-circle-check text-emerald-600 dark:text-emerald-400"></i>
             <span>Hadir • ${escAttr(verifiedRec.method || 'QR')}</span>
           </span>
-          <span class="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">Otomatis tersimpan • ${escAttr(verifiedRec.waktuScan || '')}</span>
+          <span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">${escAttr(verifiedRec.waktuScan || '')}</span>
         </div>
-        <button type="button" onclick="openPelanggaranModal('${type}', this)" title="Edit Pelanggaran" class="pel-trigger-btn w-8 h-8 rounded-xl inline-flex items-center justify-center ${pelArr.length > 0 ? 'bg-amber-100 dark:bg-amber-900/70 text-amber-700 dark:text-amber-300 border border-amber-300/70' : 'bg-white dark:bg-slate-800 text-slate-400 hover:text-amber-600 border border-slate-200 dark:border-slate-700'}">
-          <i class="fa-solid fa-triangle-exclamation text-[11px]"></i>
-          <span class="pel-btn-label hidden">${pelArr.length > 0 ? ('Pelanggaran (' + pelArr.length + ')') : 'Pelanggaran'}</span>
-        </button>
+        <div class="inline-flex items-center gap-1.5">
+          <button type="button" onclick="openPelanggaranModal('${jsType}', this)" title="Catat atau Edit Pelanggaran" class="pel-trigger-btn min-h-[34px] px-2.5 py-1 rounded-xl inline-flex items-center gap-1.5 text-[11px] font-bold active:scale-95 transition-all ${pelArr.length > 0 ? 'bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200 border border-amber-300/80' : 'bg-amber-50/80 dark:bg-amber-950/35 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60'}">
+            <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
+            <span class="pel-btn-label">${pelArr.length > 0 ? ('Pelanggaran (' + pelArr.length + ')') : 'Pelanggaran'}</span>
+          </button>
+          <button type="button" onclick="window.AlRifaieAttendance.openQuickManualRowPicker('${jsType}','${jsNama}')" title="Ubah Status Manual" class="min-h-[34px] px-2.5 py-1 rounded-xl inline-flex items-center gap-1 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 border border-slate-200 dark:border-slate-700 text-[11px] font-bold active:scale-95 transition-transform">
+            <i class="fa-solid fa-pen-to-square text-[10px]"></i><span>Ubah</span>
+          </button>
+        </div>
       </div>`;
     } else if (isIzin) {
       rowBg = 'bg-amber-50/60 dark:bg-amber-950/20';
-      statusCellHtml = `<div class="inline-flex flex-col items-end gap-0.5">
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-300 border border-amber-300/60">
-          <i class="fa-solid fa-envelope-open-text text-[10px]"></i>
-          <span>Izin</span>
-        </span>
-        <span class="text-[9px] font-semibold text-amber-700 dark:text-amber-400">Tersimpan • ${escAttr(verifiedRec.waktuScan || '')}</span>
+      statusCellHtml = `<div class="flex items-center justify-end gap-1.5">
+        <div class="inline-flex flex-col items-end gap-0.5">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-300 border border-amber-300/60">
+            <i class="fa-solid fa-envelope-open-text text-[10px]"></i>
+            <span>Izin • ${escAttr(verifiedRec.method || 'Manual')}</span>
+          </span>
+          <span class="text-[9.5px] font-semibold text-amber-700 dark:text-amber-400">Tersimpan • ${escAttr(verifiedRec.waktuScan || '')}</span>
+        </div>
+        <button type="button" onclick="window.AlRifaieAttendance.openQuickManualRowPicker('${jsType}','${jsNama}')" title="Ubah Status Manual" class="w-9 h-9 rounded-xl inline-flex items-center justify-center bg-white dark:bg-slate-800 text-slate-500 hover:text-indigo-600 border border-slate-200 dark:border-slate-700 active:scale-95 transition-transform">
+          <i class="fa-solid fa-pen-to-square text-xs"></i>
+        </button>
       </div>`;
     } else if (isAlpa) {
       rowBg = 'bg-red-50/60 dark:bg-red-950/20';
-      statusCellHtml = `<div class="inline-flex flex-col items-end gap-0.5">
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-100 dark:bg-red-900/70 text-red-700 dark:text-red-300 border border-red-300/60">
-          <i class="fa-solid fa-circle-xmark text-[10px]"></i>
-          <span>Alpa</span>
-        </span>
-        <span class="text-[9px] font-semibold text-red-600 dark:text-red-400">Tersimpan • ${escAttr(verifiedRec.waktuScan || '')}</span>
+      statusCellHtml = `<div class="flex items-center justify-end gap-1.5">
+        <div class="inline-flex flex-col items-end gap-0.5">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-100 dark:bg-red-900/70 text-red-700 dark:text-red-300 border border-red-300/60">
+            <i class="fa-solid fa-circle-xmark text-[10px]"></i>
+            <span>Alpa</span>
+          </span>
+          <span class="text-[9.5px] font-semibold text-red-600 dark:text-red-400">Tersimpan • ${escAttr(verifiedRec.waktuScan || '')}</span>
+        </div>
+        <button type="button" onclick="window.AlRifaieAttendance.openQuickManualRowPicker('${jsType}','${jsNama}')" title="Ubah Status Manual" class="w-9 h-9 rounded-xl inline-flex items-center justify-center bg-white dark:bg-slate-800 text-slate-500 hover:text-indigo-600 border border-slate-200 dark:border-slate-700 active:scale-95 transition-transform">
+          <i class="fa-solid fa-pen-to-square text-xs"></i>
+        </button>
       </div>`;
     } else {
-      statusCellHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-        <span>Belum Verifikasi</span>
-      </span>`;
+      statusCellHtml = `<div class="flex flex-col items-end gap-1.5">
+        <div class="inline-flex items-center justify-end gap-1">
+          <button type="button" onclick="window.AlRifaieAttendance.setManualAttendanceRow('${jsType}','${jsNama}','Hadir')" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-xs active:scale-95 transition-all">Hadir</button>
+          <button type="button" onclick="window.AlRifaieAttendance.setManualAttendanceRow('${jsType}','${jsNama}','Izin')" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 text-[11px] font-extrabold active:scale-95 transition-all">Izin</button>
+          <button type="button" onclick="window.AlRifaieAttendance.setManualAttendanceRow('${jsType}','${jsNama}','Alpa')" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/70 text-[11px] font-extrabold active:scale-95 transition-all">Alpa</button>
+        </div>
+        <button type="button" onclick="openPelanggaranModal('${jsType}', this)" title="Catat Pelanggaran (otomatis Hadir)" class="pel-trigger-btn min-h-[30px] px-2.5 py-1 rounded-lg inline-flex items-center gap-1 text-[10.5px] font-bold bg-amber-50/75 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 active:scale-95 transition-all">
+          <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
+          <span class="pel-btn-label">+ Pelanggaran</span>
+        </button>
+      </div>`;
     }
 
     const approvedIzin = (!isDone && (type === 'musyrif' || type === 'pengajar') && global.AlRifaieSmart && typeof global.AlRifaieSmart.getApprovedIzinForStaff === 'function')
@@ -818,25 +845,28 @@
 
     if (!isDone && approvedIzin) {
       rowBg = 'bg-amber-50/70 dark:bg-amber-950/25';
-      statusCellHtml = `<div class="inline-flex flex-col items-end gap-0.5">
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200 border border-amber-300/70">
+      statusCellHtml = `<div class="flex flex-col items-end gap-1.5">
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200 border border-amber-300/70">
           <i class="fa-solid fa-file-circle-check text-[10px]"></i>
           <span>Izin Digital • ${escAttr(approvedIzin.jenis || 'Izin')}</span>
         </span>
-        <span class="text-[9px] font-semibold text-amber-700 dark:text-amber-400">Disetujui Admin • Otomatis Izin</span>
+        <div class="inline-flex items-center gap-1.5">
+          <button type="button" onclick="window.AlRifaieAttendance.setManualAttendanceRow('${jsType}','${jsNama}','Izin')" class="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[10.5px] font-extrabold active:scale-95 transition-all">Konfirmasi Izin</button>
+          <button type="button" onclick="window.AlRifaieAttendance.setManualAttendanceRow('${jsType}','${jsNama}','Hadir')" class="min-h-[32px] px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10.5px] font-extrabold active:scale-95 transition-all">Hadir</button>
+        </div>
       </div>`;
     }
 
     return `<tr data-nama="${safeNama}" data-nfc="${safeNfc}" data-qr="${safeQr}" data-verified="${isDone ? '1' : '0'}" data-status="${escAttr(status || (approvedIzin ? 'Izin Digital' : 'Belum Verifikasi'))}" data-izin-digital="${approvedIzin ? '1' : '0'}" data-izin-jenis="${approvedIzin ? escAttr(approvedIzin.jenis || 'Izin') : ''}" data-method="${escAttr(isDone ? (verifiedRec.method || 'QR') : '')}" data-pelanggaran="${pelJsonAttr}" class="${rowBg} transition-colors">
       <td class="p-3 align-middle">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2.5">
           ${isHadir
-            ? '<span class="w-5 h-5 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-check"></i></span>'
+            ? '<span class="w-6 h-6 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-check"></i></span>'
             : (isIzin || approvedIzin
-              ? '<span class="w-5 h-5 rounded-full bg-amber-500 text-white inline-flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-i"></i></span>'
+              ? '<span class="w-6 h-6 rounded-full bg-amber-500 text-white inline-flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-i"></i></span>'
               : (isAlpa
-                ? '<span class="w-5 h-5 rounded-full bg-red-500 text-white inline-flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-xmark"></i></span>'
-                : '<span class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-slate-600 inline-flex items-center justify-center shrink-0 text-[9px] font-bold text-slate-400">' + (index + 1) + '</span>'))}
+                ? '<span class="w-6 h-6 rounded-full bg-red-500 text-white inline-flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-xmark"></i></span>'
+                : '<span class="w-6 h-6 rounded-full border-2 border-slate-300 dark:border-slate-600 inline-flex items-center justify-center shrink-0 text-[10px] font-bold text-slate-400">' + (index + 1) + '</span>'))}
           <div class="min-w-0">
             <div class="font-semibold text-slate-800 dark:text-slate-100 leading-snug">${escAttr(nama)}</div>
             ${badgeMini.length ? '<div class="flex flex-wrap items-center gap-1 mt-1">' + badgeMini.join('') + '</div>' : ''}
@@ -845,6 +875,27 @@
       </td>
       <td class="p-3 text-right align-middle whitespace-nowrap">${statusCellHtml}</td>
     </tr>`;
+  }
+
+  function syncThumbDock(type) {
+    if (!type || activeTabName !== type) return;
+    const tbody = document.getElementById(type + 'TableBody');
+    const lbl = document.getElementById('thumbDockManualLabel');
+    const btn = document.getElementById('thumbDockManualBtn');
+    if (!tbody || !lbl || !btn) return;
+    const rows = Array.from(tbody.querySelectorAll('tr[data-nama]'));
+    const total = rows.length;
+    const unverifiedCount = rows.filter(r => r.dataset.verified !== '1').length;
+    if (total === 0) {
+      lbl.innerText = 'Absen Manual';
+      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 shadow-md active:scale-95 transition-transform';
+    } else if (unverifiedCount === 0) {
+      lbl.innerText = 'Semua Terabsen';
+      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 shadow-md active:scale-95 transition-transform';
+    } else {
+      lbl.innerText = 'Absen Manual (' + unverifiedCount + ')';
+      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 shadow-md active:scale-95 transition-transform';
+    }
   }
 
   function updateAttendanceSummaryUI(type) {
@@ -864,15 +915,162 @@
     }
     if (btn) {
       if (total === 0) {
-        btn.className = 'px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5';
-        btn.innerHTML = '<i class="fa-solid fa-user-clock"></i><span>Input Izin / Alpa</span>';
+        btn.className = 'px-3.5 py-2 min-h-[40px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-hand-pointer"></i><span>Absen Manual / Sisa</span>';
       } else if (unverifiedCount === 0) {
-        btn.className = 'px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5';
-        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Semua Terverifikasi</span>';
+        btn.className = 'px-3.5 py-2 min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Semua Terabsen</span>';
       } else {
-        btn.className = 'px-3.5 py-2 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm';
-        btn.innerHTML = '<i class="fa-solid fa-user-clock"></i><span>Input Izin / Alpa (' + unverifiedCount + ')</span>';
+        btn.className = 'px-3.5 py-2 min-h-[40px] bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm';
+        btn.innerHTML = '<i class="fa-solid fa-hand-pointer"></i><span>Absen Manual (' + unverifiedCount + ')</span>';
       }
+    }
+    syncThumbDock(type);
+  }
+
+  function setManualAttendanceRow(type, nama, status) {
+    const target = getActiveTargetForType(type);
+    const tglSesi = getActiveDateForType(type);
+    if (!target || !nama) {
+      if (global.AppNotify) global.AppNotify.warning('Pilih Target Dulu', 'Pilih kamar atau kelas terlebih dahulu.');
+      return;
+    }
+    const cleanStatus = ['Hadir', 'Izin', 'Alpa'].includes(status) ? status : 'Hadir';
+    const existing = getVerifiedRecord(tglSesi, type, target, nama);
+    const waktu = getWibTimeStr();
+    const idObj = getIdentity(type, nama);
+    const prevPel = existing && Array.isArray(existing.pelanggaran) ? existing.pelanggaran : [];
+
+    const nextRec = {
+      status: cleanStatus,
+      method: 'Manual',
+      nfcCode: idObj.nfcCode || '',
+      qrCode: idObj.qrCode || '',
+      waktuScan: waktu,
+      pelanggaran: cleanStatus === 'Hadir' ? prevPel : [],
+      synced: false
+    };
+
+    setVerifiedRecord(tglSesi, type, target, nama, nextRec);
+
+    const tbody = document.getElementById(type + 'TableBody');
+    if (tbody) {
+      const rows = Array.from(tbody.querySelectorAll('tr[data-nama]'));
+      const idx = rows.findIndex(r => normText(r.dataset.nama) === normText(nama));
+      if (idx >= 0) {
+        const tmp = document.createElement('tbody');
+        tmp.innerHTML = renderAttendanceRowHtml(type, nama, idx, idObj, nextRec);
+        if (tmp.firstElementChild) {
+          rows[idx].replaceWith(tmp.firstElementChild);
+        }
+      }
+    }
+
+    updateAttendanceSummaryUI(type);
+    if (global.AlRifaieSmart && typeof global.AlRifaieSmart.renderRoleBentoDashboard === 'function') {
+      global.AlRifaieSmart.renderRoleBentoDashboard();
+    }
+
+    if (global.AppNotify) {
+      if (cleanStatus === 'Hadir') {
+        global.AppNotify.success(nama + ' • Hadir', 'Tercatat manual pada ' + waktu + ' WIB');
+      } else if (cleanStatus === 'Izin') {
+        global.AppNotify.info(nama + ' • Izin', 'Status Izin dicatat manual.');
+      } else {
+        global.AppNotify.warning(nama + ' • Alpa', 'Status Alpa dicatat manual.');
+      }
+    }
+
+    if (cleanStatus === 'Hadir' && isScanVoiceEnabled()) {
+      speakTextIndonesian(nama + ', hadir');
+    }
+
+    const sess = global.session || { role: 'user', name: 'Petugas' };
+    try {
+      if (global.google && global.google.script && global.google.script.run && typeof global.google.script.run.submitAbsensi === 'function') {
+        global.google.script.run
+          .withSuccessHandler(() => {
+            setVerifiedRecord(tglSesi, type, target, nama, Object.assign({}, nextRec, { synced: true }));
+            if (typeof global.rekCache !== 'undefined') global.rekCache = {};
+            if (typeof global.missingCache !== 'undefined') global.missingCache = null;
+            if (typeof global.markTargetSubmittedInMissingCache === 'function') {
+              global.markTargetSubmittedInMissingCache(type, target, tglSesi);
+            }
+          })
+          .withFailureHandler(() => {
+            if (global.AppNotify) {
+              global.AppNotify.info('Tersimpan Lokal', nama + ' masuk antrean sinkronisasi.');
+            }
+          })
+          .submitAbsensi({
+            type: type,
+            role: sess.role || 'user',
+            petugas: sess.name || 'Petugas',
+            target: target,
+            tglSesi: tglSesi,
+            isSingleScanUpdate: true,
+            items: [{
+              nama: nama,
+              kehadiran: cleanStatus,
+              pelanggaran: nextRec.pelanggaran,
+              nfcCode: idObj.nfcCode || '',
+              qrCode: idObj.qrCode || '',
+              metodeAbsen: 'Manual',
+              waktuScan: waktu,
+              autoScan: false
+            }]
+          });
+      }
+    } catch (e) {}
+  }
+
+  function openPelanggaranForName(type, nama) {
+    const target = getActiveTargetForType(type);
+    const tglSesi = getActiveDateForType(type);
+    const tr = findRowInDom(type, target, nama);
+    const existing = getVerifiedRecord(tglSesi, type, target, nama);
+    const currentPel = (existing && Array.isArray(existing.pelanggaran)) ? existing.pelanggaran : [];
+    if (typeof global.openPelanggaranModalCustom === 'function') {
+      global.openPelanggaranModalCustom(type, nama, currentPel, pelArr => {
+        const activeRow = tr || findRowInDom(type, target, nama);
+        if (activeRow) {
+          onPelanggaranUpdated(activeRow, type, pelArr);
+        }
+      });
+    }
+  }
+
+  function openQuickManualRowPicker(type, nama) {
+    const jsType = String(type || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const jsNama = String(nama || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const target = getActiveTargetForType(type);
+    const tglSesi = getActiveDateForType(type);
+    const existing = getVerifiedRecord(tglSesi, type, target, nama);
+    const pelArr = existing && Array.isArray(existing.pelanggaran) ? existing.pelanggaran : [];
+    const pelLabel = pelArr.length > 0 ? ('Edit Pelanggaran (' + pelArr.join(', ') + ')') : 'Catat Pelanggaran (Hadir + Pelanggaran)';
+
+    const bodyHtml = `<div class="space-y-3">
+      <p class="text-xs text-slate-500 dark:text-slate-400">Pilih status kehadiran terbaru untuk <b>${escAttr(nama)}</b>:</p>
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="window.AlRifaieSmart && window.AlRifaieSmart.closeBottomSheet(); window.AlRifaieAttendance.setManualAttendanceRow('${jsType}','${jsNama}','Hadir')" class="min-h-[54px] rounded-2xl bg-emerald-600 text-white font-extrabold text-xs flex flex-col items-center justify-center gap-1 shadow-sm active:scale-95 transition-transform">
+          <i class="fa-solid fa-circle-check text-base"></i><span>Hadir</span>
+        </button>
+        <button type="button" onclick="window.AlRifaieSmart && window.AlRifaieSmart.closeBottomSheet(); window.AlRifaieAttendance.setManualAttendanceRow('${jsType}','${jsNama}','Izin')" class="min-h-[54px] rounded-2xl bg-amber-500 text-white font-extrabold text-xs flex flex-col items-center justify-center gap-1 shadow-sm active:scale-95 transition-transform">
+          <i class="fa-solid fa-envelope-open-text text-base"></i><span>Izin</span>
+        </button>
+        <button type="button" onclick="window.AlRifaieSmart && window.AlRifaieSmart.closeBottomSheet(); window.AlRifaieAttendance.setManualAttendanceRow('${jsType}','${jsNama}','Alpa')" class="min-h-[54px] rounded-2xl bg-red-600 text-white font-extrabold text-xs flex flex-col items-center justify-center gap-1 shadow-sm active:scale-95 transition-transform">
+          <i class="fa-solid fa-circle-xmark text-base"></i><span>Alpa</span>
+        </button>
+      </div>
+      <button type="button" onclick="window.AlRifaieSmart && window.AlRifaieSmart.closeBottomSheet(); window.AlRifaieAttendance.openPelanggaranForName('${jsType}','${jsNama}')" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-800/70 text-amber-800 dark:text-amber-200 font-extrabold text-xs inline-flex items-center justify-center gap-2 active:scale-95 transition-transform">
+        <i class="fa-solid fa-triangle-exclamation text-amber-600 dark:text-amber-400"></i>
+        <span class="truncate">${escAttr(pelLabel)}</span>
+      </button>
+    </div>`;
+    if (global.AlRifaieSmart && typeof global.AlRifaieSmart.openBottomSheet === 'function') {
+      global.AlRifaieSmart.openBottomSheet('Ubah Status & Pelanggaran', nama, bodyHtml, `<button type="button" onclick="window.AlRifaieSmart.closeBottomSheet()" class="w-full py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">Batal</button>`);
+    } else {
+      setManualAttendanceRow(type, nama, 'Hadir');
     }
   }
 
@@ -1433,31 +1631,53 @@
   }
 
   function onPelanggaranUpdated(tr, type, pelArr) {
-    if (!tr || tr.dataset.status !== 'Hadir') return;
+    if (!tr) return;
     const target = getActiveTargetForType(type);
     const tglSesi = getActiveDateForType(type);
     const nama = tr.dataset.nama || '';
     if (!target || !nama) return;
 
-    const rec = getVerifiedRecord(tglSesi, type, target, nama) || {
+    const cleanPel = Array.isArray(pelArr) ? pelArr : [];
+    const existing = getVerifiedRecord(tglSesi, type, target, nama);
+    if (!existing && cleanPel.length === 0) {
+      return;
+    }
+
+    const rec = existing ? Object.assign({}, existing) : {
       status: 'Hadir',
-      method: tr.dataset.method || 'QR',
+      method: tr.dataset.method || 'Manual',
       nfcCode: tr.dataset.nfc || '',
       qrCode: tr.dataset.qr || '',
       waktuScan: getWibTimeStr()
     };
     rec.status = 'Hadir';
-    rec.pelanggaran = Array.isArray(pelArr) ? pelArr : [];
+    rec.pelanggaran = cleanPel;
     setVerifiedRecord(tglSesi, type, target, nama, rec);
 
     // Refresh baris agar chip pelanggaran tampil langsung di tabel
     loadMembersEnhanced(type);
+    if (global.AlRifaieSmart && typeof global.AlRifaieSmart.renderRoleBentoDashboard === 'function') {
+      global.AlRifaieSmart.renderRoleBentoDashboard();
+    }
+
+    if (global.AppNotify) {
+      if (cleanPel.length > 0) {
+        global.AppNotify.warning(nama + ' • Pelanggaran', cleanPel.join(', ') + ' dicatat.');
+      } else {
+        global.AppNotify.success('Pelanggaran Direset', 'Catatan pelanggaran ' + nama + ' dikosongkan.');
+      }
+    }
 
     const sess = global.session || { role: 'user', name: 'Petugas' };
     try {
       global.google.script.run
         .withSuccessHandler(() => {
-          showScanBanner(type, 'info', 'Pelanggaran untuk ' + nama + ' otomatis diperbarui di database.');
+          if (typeof global.rekCache !== 'undefined') global.rekCache = {};
+          if (typeof global.missingCache !== 'undefined') global.missingCache = null;
+          if (typeof global.markTargetSubmittedInMissingCache === 'function') {
+            global.markTargetSubmittedInMissingCache(type, target, tglSesi);
+          }
+          showScanBanner(type, 'info', 'Pelanggaran untuk ' + nama + ' diperbarui di database.');
         })
         .withFailureHandler(() => {})
         .submitAbsensi({
@@ -1473,21 +1693,22 @@
             pelanggaran: rec.pelanggaran,
             nfcCode: rec.nfcCode || tr.dataset.nfc || '',
             qrCode: rec.qrCode || tr.dataset.qr || '',
-            metodeAbsen: rec.method || 'QR',
+            metodeAbsen: rec.method || 'Manual',
             waktuScan: rec.waktuScan || getWibTimeStr(),
-            autoScan: true
+            autoScan: false
           }]
         });
     } catch (e) {}
   }
 
-  // ===================== 6. MODAL INPUT IZIN & ALPA (HANYA YANG BELUM TERVERIFIKASI) =====================
+  // ===================== 6. MODAL ABSENSI MANUAL (HADIR / IZIN / ALPA + PELANGGARAN) =====================
   function openIzinAlpaModal(type) {
     const target = getActiveTargetForType(type);
     const tglSesi = getActiveDateForType(type);
     const allRows = Array.from(document.querySelectorAll('#' + type + 'TableBody tr[data-nama]'));
     if (!target || !allRows.length) {
-      return global.Swal.fire('Pilih Target Dulu', 'Silakan pilih kamar / kelas atau tunggu daftar nama termuat.', 'warning');
+      if (global.AppNotify) global.AppNotify.warning('Pilih Target Dulu', 'Silakan pilih kamar / kelas atau tunggu daftar termuat.');
+      return;
     }
 
     const unverifiedRows = allRows.filter(tr => tr.dataset.verified !== '1');
@@ -1499,7 +1720,8 @@
         speakTextIndonesian(unitPhrase + ', sudah diabsen semua hari ini');
       }
       showScanBanner(type, 'already', 'Sudah Diabsen • Seluruh anggota ' + target + ' sudah tercatat hari ini.');
-      return global.Swal.fire('Sudah Diabsen Semua', 'Seluruh nama pada ' + target + ' sudah tercatat Hadir / Izin / Alpa dan masuk ke database.', 'success');
+      if (global.AppNotify) global.AppNotify.success('Sudah Diabsen Semua', 'Seluruh nama pada ' + target + ' sudah tercatat hari ini.');
+      return;
     }
 
     activeIzinAlpaContext = {
@@ -1508,26 +1730,43 @@
       tglSesi: tglSesi,
       items: unverifiedRows.map(tr => {
         const hasIzinDigital = tr.dataset.izinDigital === '1';
+        let initPel = [];
+        try { initPel = JSON.parse(tr.dataset.pelanggaran || '[]'); } catch (e) { initPel = []; }
         return {
           nama: tr.dataset.nama,
           nfcCode: tr.dataset.nfc || '',
           qrCode: tr.dataset.qr || '',
           izinDigitalJenis: tr.dataset.izinJenis || '',
-          choice: hasIzinDigital ? 'Izin' : 'Alpa'
+          pelanggaran: Array.isArray(initPel) ? initPel : [],
+          choice: hasIzinDigital ? 'Izin' : 'Hadir'
         };
       })
     };
 
     const titleEl = document.getElementById('izinAlpaModalTitle');
     const subEl = document.getElementById('izinAlpaModalSubtitle');
-    if (titleEl) titleEl.innerText = 'Input Izin & Alpa • ' + target;
-    if (subEl) subEl.innerText = 'Hanya menampilkan ' + unverifiedRows.length + ' nama yang belum terverifikasi hadir';
+    if (titleEl) titleEl.innerText = 'Absensi Manual • ' + target;
+    if (subEl) subEl.innerText = unverifiedRows.length + ' nama belum terabsen — pilih Hadir, Izin, Alpa & Pelanggaran';
 
     renderIzinAlpaModalList();
     if (typeof global.openModal === 'function') {
       global.openModal('izinAlpaModal');
     } else {
       document.getElementById('izinAlpaModal')?.classList.remove('hidden');
+    }
+  }
+
+  function openBatchItemPelanggaran(idx) {
+    if (!activeIzinAlpaContext || !activeIzinAlpaContext.items[idx]) return;
+    const item = activeIzinAlpaContext.items[idx];
+    if (typeof global.openPelanggaranModalCustom === 'function') {
+      global.openPelanggaranModalCustom(activeIzinAlpaContext.type, item.nama, item.pelanggaran || [], pelArr => {
+        item.pelanggaran = Array.isArray(pelArr) ? pelArr : [];
+        if (item.pelanggaran.length > 0) {
+          item.choice = 'Hadir';
+        }
+        renderIzinAlpaModalList();
+      });
     }
   }
 
@@ -1542,6 +1781,7 @@
     container.innerHTML = items.map((it, idx) => {
       const btnStyle = (opt) => {
         if (it.choice === opt) {
+          if (opt === 'Hadir') return 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
           if (opt === 'Izin') return 'bg-amber-500 text-white border-amber-500 shadow-sm';
           if (opt === 'Alpa') return 'bg-red-600 text-white border-red-600 shadow-sm';
           return 'bg-slate-600 text-white border-slate-600 shadow-sm';
@@ -1549,61 +1789,81 @@
         return 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50';
       };
 
+      const pelList = Array.isArray(it.pelanggaran) ? it.pelanggaran : [];
       const subNote = it.izinDigitalJenis
-        ? `<div class="text-[10px] font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-file-circle-check mr-1"></i>Izin Digital Disetujui (${escAttr(it.izinDigitalJenis)})</div>`
-        : '<div class="text-[10px] text-slate-400">Belum terverifikasi</div>';
+        ? `<div class="text-[10.5px] font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-file-circle-check mr-1"></i>Izin Digital Disetujui (${escAttr(it.izinDigitalJenis)})</div>`
+        : '<div class="text-[10.5px] text-slate-400">Pilih status kehadiran</div>';
 
-      return `<div class="p-3 rounded-xl border ${it.izinDigitalJenis ? 'border-amber-300/80 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20' : 'border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/40'} flex items-center justify-between gap-2">
+      const pelRowHtml = it.choice === 'Hadir'
+        ? `<div class="flex items-center justify-between gap-2 pt-0.5">
+            <button type="button" onclick="window.AlRifaieAttendance.openBatchItemPelanggaran(${idx})" class="min-h-[32px] px-2.5 py-1 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 active:scale-95 transition-all ${pelList.length > 0 ? 'bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200 border-amber-300' : 'bg-amber-50/75 dark:bg-amber-950/35 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'}">
+              <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
+              <span>${pelList.length > 0 ? ('Pelanggaran: ' + escAttr(pelList.join(', '))) : '+ Catat Pelanggaran'}</span>
+            </button>
+          </div>`
+        : '';
+
+      return `<div class="p-3 rounded-2xl border ${it.izinDigitalJenis ? 'border-amber-300/80 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20' : 'border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/40'} space-y-2">
         <div class="min-w-0">
           <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${idx + 1}. ${escAttr(it.nama)}</div>
           ${subNote}
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" onclick="window.AlRifaieAttendance.setIzinAlpaChoice(${idx},'Izin')" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${btnStyle('Izin')}">Izin</button>
-          <button type="button" onclick="window.AlRifaieAttendance.setIzinAlpaChoice(${idx},'Alpa')" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${btnStyle('Alpa')}">Alpa</button>
-          <button type="button" onclick="window.AlRifaieAttendance.setIzinAlpaChoice(${idx},'Lewati')" class="px-2 py-1.5 rounded-lg border text-[10px] font-semibold transition-all ${btnStyle('Lewati')}">Tunda</button>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="window.AlRifaieAttendance.setIzinAlpaChoice(${idx},'Hadir')" class="min-h-[36px] px-2 py-1.5 rounded-xl border text-[11px] font-bold active:scale-95 transition-all ${btnStyle('Hadir')}">Hadir</button>
+          <button type="button" onclick="window.AlRifaieAttendance.setIzinAlpaChoice(${idx},'Izin')" class="min-h-[36px] px-2 py-1.5 rounded-xl border text-[11px] font-bold active:scale-95 transition-all ${btnStyle('Izin')}">Izin</button>
+          <button type="button" onclick="window.AlRifaieAttendance.setIzinAlpaChoice(${idx},'Alpa')" class="min-h-[36px] px-2 py-1.5 rounded-xl border text-[11px] font-bold active:scale-95 transition-all ${btnStyle('Alpa')}">Alpa</button>
+          <button type="button" onclick="window.AlRifaieAttendance.setIzinAlpaChoice(${idx},'Lewati')" class="min-h-[36px] px-2 py-1.5 rounded-xl border text-[10.5px] font-semibold active:scale-95 transition-all ${btnStyle('Lewati')}">Tunda</button>
         </div>
+        ${pelRowHtml}
       </div>`;
     }).join('');
 
+    const hadirCnt = items.filter(x => x.choice === 'Hadir').length;
     const izinCnt = items.filter(x => x.choice === 'Izin').length;
     const alpaCnt = items.filter(x => x.choice === 'Alpa').length;
-    const totalToSend = izinCnt + alpaCnt;
+    const totalToSend = hadirCnt + izinCnt + alpaCnt;
 
     if (summaryEl) {
-      summaryEl.innerHTML = `<span class="text-amber-600 font-bold">${izinCnt} Izin</span> • <span class="text-red-600 font-bold">${alpaCnt} Alpa</span>`;
+      summaryEl.innerHTML = `<span class="text-emerald-600 font-bold">${hadirCnt} Hadir</span> • <span class="text-amber-600 font-bold">${izinCnt} Izin</span> • <span class="text-red-600 font-bold">${alpaCnt} Alpa</span>`;
     }
     if (sendBtn) {
       sendBtn.disabled = totalToSend === 0;
-      sendBtn.innerText = totalToSend > 0 ? ('Kirim (' + totalToSend + ' Nama)') : 'Pilih Izin / Alpa';
+      sendBtn.innerText = totalToSend > 0 ? ('Simpan (' + totalToSend + ' Nama)') : 'Pilih Status Dulu';
     }
   }
 
   function setIzinAlpaChoice(idx, choice) {
     if (!activeIzinAlpaContext || !activeIzinAlpaContext.items[idx]) return;
     activeIzinAlpaContext.items[idx].choice = choice;
+    if (choice !== 'Hadir') {
+      activeIzinAlpaContext.items[idx].pelanggaran = [];
+    }
     renderIzinAlpaModalList();
   }
 
   function setAllIzinAlpaChoice(choice) {
     if (!activeIzinAlpaContext) return;
-    activeIzinAlpaContext.items.forEach(it => { it.choice = choice; });
+    activeIzinAlpaContext.items.forEach(it => {
+      it.choice = choice;
+      if (choice !== 'Hadir') it.pelanggaran = [];
+    });
     renderIzinAlpaModalList();
   }
 
   function submitIzinAlpaModal() {
     if (!activeIzinAlpaContext) return;
     const { type, target, tglSesi, items } = activeIzinAlpaContext;
-    const selected = items.filter(it => it.choice === 'Izin' || it.choice === 'Alpa');
+    const selected = items.filter(it => it.choice === 'Hadir' || it.choice === 'Izin' || it.choice === 'Alpa');
     if (!selected.length) {
-      return global.Swal.fire('Belum Ada Pilihan', 'Pilih minimal 1 nama dengan status Izin atau Alpa untuk dikirim.', 'info');
+      if (global.AppNotify) global.AppNotify.info('Belum Ada Pilihan', 'Pilih minimal 1 nama dengan status Hadir, Izin, atau Alpa.');
+      return;
     }
 
     const waktu = getWibTimeStr();
     const payloadItems = selected.map(it => ({
       nama: it.nama,
       kehadiran: it.choice,
-      pelanggaran: [],
+      pelanggaran: it.choice === 'Hadir' && Array.isArray(it.pelanggaran) ? it.pelanggaran : [],
       nfcCode: it.nfcCode || '',
       qrCode: it.qrCode || '',
       metodeAbsen: 'Manual',
@@ -1611,15 +1871,33 @@
       autoScan: false
     }));
 
-    const sendBtn = document.getElementById('btnSendIzinAlpa');
-    if (sendBtn) sendBtn.disabled = true;
-    global.Swal.fire({ title: 'Mengirim Izin & Alpa...', allowOutsideClick: false, didOpen: () => global.Swal.showLoading() });
+    // Optimistic local update & close modal immediately for zero-jank UX
+    selected.forEach(it => {
+      setVerifiedRecord(tglSesi, type, target, it.nama, {
+        status: it.choice,
+        method: 'Manual',
+        nfcCode: it.nfcCode || '',
+        qrCode: it.qrCode || '',
+        waktuScan: waktu,
+        pelanggaran: it.choice === 'Hadir' && Array.isArray(it.pelanggaran) ? it.pelanggaran : [],
+        synced: false
+      });
+    });
+
+    if (typeof global.closeModal === 'function') global.closeModal('izinAlpaModal');
+    activeIzinAlpaContext = null;
+    loadMembersEnhanced(type);
+
+    if (global.AlRifaieSmart && typeof global.AlRifaieSmart.renderRoleBentoDashboard === 'function') {
+      global.AlRifaieSmart.renderRoleBentoDashboard();
+    }
+    if (global.AppNotify) {
+      global.AppNotify.loading('Menyimpan ' + selected.length + ' absensi manual...');
+    }
 
     const sess = global.session || { role: 'user', name: 'Petugas' };
     global.google.script.run
       .withSuccessHandler(res => {
-        if (sendBtn) sendBtn.disabled = false;
-        // Simpan status Izin/Alpa ke daftar terverifikasi hari ini agar hilang dari daftar belum terverifikasi
         selected.forEach(it => {
           setVerifiedRecord(tglSesi, type, target, it.nama, {
             status: it.choice,
@@ -1627,14 +1905,10 @@
             nfcCode: it.nfcCode || '',
             qrCode: it.qrCode || '',
             waktuScan: waktu,
-            pelanggaran: [],
+            pelanggaran: it.choice === 'Hadir' && Array.isArray(it.pelanggaran) ? it.pelanggaran : [],
             synced: true
           });
         });
-
-        if (typeof global.closeModal === 'function') global.closeModal('izinAlpaModal');
-        activeIzinAlpaContext = null;
-        loadMembersEnhanced(type);
 
         if (typeof global.rekCache !== 'undefined') global.rekCache = {};
         if (typeof global.missingCache !== 'undefined') global.missingCache = null;
@@ -1645,15 +1919,18 @@
           global.AlRifaieSmart.renderRoleBentoDashboard();
         }
 
-        global.Swal.fire(
-          res && res.success === false ? 'Peringatan' : 'Terkirim',
-          (res && res.message) || (selected.length + ' data Izin/Alpa berhasil masuk ke database.'),
-          res && res.success === false ? 'warning' : 'success'
-        );
+        if (global.AppNotify) {
+          if (res && res.success === false) {
+            global.AppNotify.warning('Peringatan', res.message || 'Periksa kembali data absensi.');
+          } else {
+            global.AppNotify.success('Absensi Manual Tersimpan', selected.length + ' nama berhasil masuk ke database.');
+          }
+        }
       })
       .withFailureHandler(err => {
-        if (sendBtn) sendBtn.disabled = false;
-        global.Swal.fire('Gagal Mengirim', (err && err.message) || 'Terjadi gangguan jaringan.', 'error');
+        if (global.AppNotify) {
+          global.AppNotify.info('Tersimpan Lokal', (err && err.message) || 'Akan disinkronkan saat koneksi stabil.');
+        }
       })
       .submitAbsensi({
         type: type,
@@ -1667,18 +1944,93 @@
   }
 
   // ===================== 7. LIVE QR CODE SCANNER MODAL =====================
+  function isAndroidWebViewEnv() {
+    try {
+      if (global.AndroidBridge) return true;
+      const ua = String((navigator && navigator.userAgent) || '');
+      return /;\s*wv\)/i.test(ua) || /\bVersion\/\d+\.\d+\s+Chrome\//i.test(ua);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loadScriptSequential(urls) {
+    return new Promise((resolve, reject) => {
+      let idx = 0;
+      const tryNext = () => {
+        if (typeof global.jsQR === 'function') {
+          resolve();
+          return;
+        }
+        if (idx >= urls.length) {
+          reject(new Error('Library pemindai QR tidak tersedia offline'));
+          return;
+        }
+        const url = urls[idx++];
+        const s = document.createElement('script');
+        s.src = url;
+        s.async = true;
+        s.crossOrigin = 'anonymous';
+        s.onload = () => {
+          if (typeof global.jsQR === 'function') resolve();
+          else tryNext();
+        };
+        s.onerror = () => {
+          try { s.remove(); } catch (e) {}
+          tryNext();
+        };
+        document.head.appendChild(s);
+      };
+      tryNext();
+    });
+  }
+
   function ensureJsQrLoaded() {
     if (typeof global.jsQR === 'function') return Promise.resolve();
     if (jsQrLoadingPromise) return jsQrLoadingPromise;
-    jsQrLoadingPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
-      s.async = true;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error('Library fallback QR tidak tersedia offline'));
-      document.head.appendChild(s);
+    const sources = [
+      'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+      'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'
+    ];
+    jsQrLoadingPromise = loadScriptSequential(sources).catch((err) => {
+      jsQrLoadingPromise = null;
+      throw err;
     });
     return jsQrLoadingPromise;
+  }
+
+  async function createVerifiedBarcodeDetector() {
+    // Android System WebView exposes BarcodeDetector even when GMS Vision is not operational,
+    // causing repeated "BarcodeDetector is not operational" errors and empty scan results.
+    // Bypass native BarcodeDetector on Android WebView and use jsQR directly.
+    if (qrBarcodeDetectorDisabled || isAndroidWebViewEnv()) {
+      return null;
+    }
+    if (!('BarcodeDetector' in global)) return null;
+    try {
+      const formats = typeof global.BarcodeDetector.getSupportedFormats === 'function'
+        ? await global.BarcodeDetector.getSupportedFormats()
+        : ['qr_code'];
+      if (!formats || !formats.includes('qr_code')) return null;
+
+      const detector = new global.BarcodeDetector({ formats: ['qr_code'] });
+
+      // One-time operational self-test using our local offline QR generator
+      if (global.AlRifaieQrLib && typeof global.AlRifaieQrLib.drawToCanvas === 'function') {
+        const testCanvas = document.createElement('canvas');
+        global.AlRifaieQrLib.drawToCanvas(testCanvas, 'QR-CHECK-OK', { size: 128, margin: 2 });
+        const probe = await detector.detect(testCanvas);
+        const ok = Array.isArray(probe) && probe.some(r => String(r && r.rawValue || '').trim() === 'QR-CHECK-OK');
+        if (!ok) {
+          qrBarcodeDetectorDisabled = true;
+          return null;
+        }
+      }
+      return detector;
+    } catch (e) {
+      qrBarcodeDetectorDisabled = true;
+      return null;
+    }
   }
 
   async function openQrScannerModal(mode, targetType) {
@@ -1716,6 +2068,7 @@
 
   async function startQrCameraStream() {
     stopQrCameraStream();
+    const mySeq = ++qrCameraStartSeq;
     const video = document.getElementById('qrVideoPreview');
     const statusEl = document.getElementById('qrCameraStatusText');
     const torchBtn = document.getElementById('qrTorchBtn');
@@ -1728,7 +2081,19 @@
         throw new Error('Perangkat tidak mendukung kamera WebView. Gunakan input kode manual di bawah.');
       }
 
-      qrStream = await navigator.mediaDevices.getUserMedia({
+      // Prepare QR decoder in parallel while camera stream initializes
+      const decoderPrepPromise = (async () => {
+        const nativeDet = await createVerifiedBarcodeDetector();
+        if (nativeDet) return { detector: nativeDet, hasJsQr: typeof global.jsQR === 'function' };
+        try {
+          await ensureJsQrLoaded();
+          return { detector: null, hasJsQr: typeof global.jsQR === 'function' };
+        } catch (e) {
+          return { detector: null, hasJsQr: false };
+        }
+      })();
+
+      const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' },
           width: { ideal: 1280 },
@@ -1737,9 +2102,21 @@
         audio: false
       });
 
+      // Abort and release immediately if scanner was closed or restarted while awaiting camera
+      if (mySeq !== qrCameraStartSeq) {
+        try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        return;
+      }
+
+      qrStream = stream;
       video.srcObject = qrStream;
       video.setAttribute('playsinline', 'true');
       await video.play();
+
+      if (mySeq !== qrCameraStartSeq) {
+        stopQrCameraStream();
+        return;
+      }
 
       if (torchBtn) {
         const track = qrStream.getVideoTracks()[0];
@@ -1747,31 +2124,20 @@
         torchBtn.classList.toggle('hidden', !caps.torch);
       }
 
-      qrBarcodeDetector = null;
-      if ('BarcodeDetector' in global) {
-        try {
-          const formats = await global.BarcodeDetector.getSupportedFormats();
-          if (formats && formats.includes('qr_code')) {
-            qrBarcodeDetector = new global.BarcodeDetector({ formats: ['qr_code'] });
-          }
-        } catch (e) {
-          qrBarcodeDetector = null;
-        }
-      }
+      const prep = await decoderPrepPromise;
+      if (mySeq !== qrCameraStartSeq) return;
 
-      if (!qrBarcodeDetector) {
-        try {
-          await ensureJsQrLoaded();
-        } catch (e) {
-          if (statusEl) statusEl.innerText = 'Mode offline tanpa BarcodeDetector — gunakan input kode manual di bawah.';
-          return;
-        }
+      qrBarcodeDetector = prep.detector;
+      if (!qrBarcodeDetector && !prep.hasJsQr) {
+        if (statusEl) statusEl.innerText = 'Kamera aktif (mode offline tanpa pustaka QR) — ketik kode QR manual di bawah atau hubungkan internet sekali untuk mengunduh pemindai.';
+        return;
       }
 
       if (statusEl) statusEl.innerText = 'Arahkan QR Code tepat di dalam kotak pemindai';
       qrScanActive = true;
       scheduleNextQrFrame();
     } catch (err) {
+      if (mySeq !== qrCameraStartSeq) return;
       if (statusEl) {
         statusEl.innerText = 'Kamera tidak dapat dibuka (' + (err.message || 'izin ditolak') + '). Anda dapat mengetik kode QR manual di bawah.';
       }
@@ -1799,26 +2165,35 @@
     try {
       let decoded = '';
       if (qrBarcodeDetector) {
-        const results = await qrBarcodeDetector.detect(video);
-        if (results && results.length > 0 && results[0].rawValue) {
-          decoded = String(results[0].rawValue).trim();
+        try {
+          const results = await qrBarcodeDetector.detect(video);
+          if (results && results.length > 0 && results[0].rawValue) {
+            decoded = String(results[0].rawValue).trim();
+          }
+        } catch (detErr) {
+          // Disable faulty BarcodeDetector immediately and switch to jsQR
+          qrBarcodeDetector = null;
+          qrBarcodeDetectorDisabled = true;
+          ensureJsQrLoaded().catch(() => {});
         }
-      } else if (typeof global.jsQR === 'function') {
+      }
+
+      if (!decoded && !qrBarcodeDetector && typeof global.jsQR === 'function') {
         if (!qrCanvas) {
           qrCanvas = document.createElement('canvas');
           qrCanvasCtx = qrCanvas.getContext('2d', { willReadFrequently: true });
         }
-        const maxW = 640;
+        const maxW = 540;
         const scale = Math.min(1, maxW / video.videoWidth);
-        const w = Math.floor(video.videoWidth * scale);
-        const h = Math.floor(video.videoHeight * scale);
+        const w = Math.max(1, Math.floor(video.videoWidth * scale));
+        const h = Math.max(1, Math.floor(video.videoHeight * scale));
         if (qrCanvas.width !== w || qrCanvas.height !== h) {
           qrCanvas.width = w;
           qrCanvas.height = h;
         }
         qrCanvasCtx.drawImage(video, 0, 0, w, h);
         const imgData = qrCanvasCtx.getImageData(0, 0, w, h);
-        const res = global.jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
+        const res = global.jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
         if (res && res.data) decoded = String(res.data).trim();
       }
 
@@ -1876,8 +2251,10 @@
   }
 
   function stopQrCameraStream() {
+    qrCameraStartSeq++;
     qrScanActive = false;
     qrScanPausedForConfirm = false;
+    qrBarcodeDetector = null;
     if (qrScanRaf) {
       clearTimeout(qrScanRaf);
       qrScanRaf = null;
@@ -2124,7 +2501,7 @@
     let qrCode = (document.getElementById('dbQrCode')?.value || '').trim().toUpperCase();
 
     if (!f1) {
-      global.Swal.fire('Nama Kosong', 'Nama wajib diisi.', 'warning');
+      if (global.AppNotify) global.AppNotify.warning('Nama Kosong', 'Nama wajib diisi.');
       return;
     }
 
@@ -2133,16 +2510,17 @@
     }
 
     setIdentity(type, f1, nfcCode, qrCode);
+    if (typeof global.closeModal === 'function') global.closeModal('dbModal');
+    if (global.AppNotify) global.AppNotify.loading('Menyimpan data database...');
 
     global.google.script.run
       .withSuccessHandler(() => {
-        if (typeof global.closeModal === 'function') global.closeModal('dbModal');
         if (typeof global.loadDbData === 'function') global.loadDbData();
         if (typeof global.loadInit === 'function') global.loadInit(true);
-        global.Swal.fire('Tersimpan', 'Data database beserta kode NFC/QR berhasil disimpan.', 'success');
+        if (global.AppNotify) global.AppNotify.success('Data Tersimpan', f1 + ' beserta kode NFC/QR berhasil disimpan.');
       })
       .withFailureHandler(err => {
-        global.Swal.fire('Gagal Menyimpan', (err && err.message) || 'Terjadi gangguan jaringan.', 'error');
+        if (global.AppNotify) global.AppNotify.error('Gagal Menyimpan', (err && err.message) || 'Terjadi gangguan jaringan.');
       })
       .saveDbData(type, rowIdx, {
         f1: f1,
@@ -2492,6 +2870,7 @@
       if (tabId === 'wb' || tabId === 'takhassus' || tabId === 'musyrif' || tabId === 'pengajar') {
         refreshNfcStatusFromNative();
         hydrateVerifiedFromServer(tabId, getActiveDateForType(tabId), false);
+        syncThumbDock(tabId);
         if (global.AlRifaieAdminSettings && typeof global.AlRifaieAdminSettings.renderDeadlineBadges === 'function') {
           global.AlRifaieAdminSettings.renderDeadlineBadges();
         }
@@ -2507,8 +2886,12 @@
     hydrateVerifiedFromServer: hydrateVerifiedFromServer,
     speakTextIndonesian: speakTextIndonesian,
     loadMembers: loadMembersEnhanced,
+    setManualAttendanceRow: setManualAttendanceRow,
+    openQuickManualRowPicker: openQuickManualRowPicker,
+    openPelanggaranForName: openPelanggaranForName,
+    openBatchItemPelanggaran: openBatchItemPelanggaran,
+    syncThumbDock: syncThumbDock,
     onPelanggaranUpdated: onPelanggaranUpdated,
-    // Tombol header daftar nama kini langsung membuka modal Input Izin / Alpa (khusus yang belum terverifikasi)
     submitRemainingAbsensi: function (type) {
       openIzinAlpaModal(type);
     },
@@ -2547,5 +2930,20 @@
     downloadAllQrPng: downloadAllQrPng
   };
 
+  // Release camera cleanly when app goes to background and pre-warm jsQR cache on Android WebView
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && (qrStream || qrScanActive)) {
+      closeQrScannerModal();
+    }
+  });
+  global.addEventListener('pagehide', () => {
+    if (qrStream || qrScanActive) stopQrCameraStream();
+  });
+
   setTimeout(refreshNfcStatusFromNative, 600);
+  setTimeout(() => {
+    if (navigator.onLine && isAndroidWebViewEnv()) {
+      ensureJsQrLoaded().catch(() => {});
+    }
+  }, 2500);
 })(window);
