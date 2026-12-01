@@ -514,10 +514,23 @@ function normGroupKey_(val) {
     .trim();
 }
 
+let SS_TIMEZONE_CACHE_ = '';
+function getSheetTimeZone_() {
+  if (SS_TIMEZONE_CACHE_) return SS_TIMEZONE_CACHE_;
+  try {
+    const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+    if (tz) {
+      SS_TIMEZONE_CACHE_ = tz;
+      return tz;
+    }
+  } catch (e) {}
+  return TIMEZONE_WIB;
+}
+
 function formatRowDateWib_(val) {
   if (!val) return '';
   if (val instanceof Date && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, TIMEZONE_WIB, 'yyyy-MM-dd');
+    return Utilities.formatDate(val, getSheetTimeZone_(), 'yyyy-MM-dd');
   }
   const s = String(val).trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
@@ -529,7 +542,7 @@ function formatRowDateWib_(val) {
   try {
     const d = new Date(s);
     if (!isNaN(d.getTime())) {
-      return Utilities.formatDate(d, TIMEZONE_WIB, 'yyyy-MM-dd');
+      return Utilities.formatDate(d, getSheetTimeZone_(), 'yyyy-MM-dd');
     }
   } catch (e) {}
   return s.substring(0, 10);
@@ -2168,12 +2181,15 @@ function submitAbsensi(payload) {
       const existingData = sheet.getRange(2, 1, lastRow - 1, totalCols).getValues();
       for (let i = 0; i < existingData.length; i++) {
         const rDate = formatRowDateWib_(existingData[i][2]);
-        if (rDate === tglSesi && normGroupKey_(existingData[i][7]) === targetNorm) {
+        if (rDate === tglSesi) {
           const rNameNorm = normKey_(existingData[i][8]);
           if (rNameNorm) {
             const rowNum = i + 2;
-            existingRowByName[rNameNorm] = rowNum;
-            existingRowDataByNum[rowNum] = existingData[i];
+            const sameTarget = !targetNorm || normGroupKey_(existingData[i][7]) === targetNorm;
+            if (sameTarget || !existingRowByName[rNameNorm]) {
+              existingRowByName[rNameNorm] = rowNum;
+              existingRowDataByNum[rowNum] = existingData[i];
+            }
           }
         }
       }
@@ -2271,24 +2287,49 @@ function getRekapData(activity) {
   const metCol = findHeaderColIndex_(hMap, 'metode');
   const jamCol = findHeaderColIndex_(hMap, 'waktu_scan');
 
-  const list = [];
+  const dedupMap = {};
+  const dedupOrder = [];
   for (let i = 1; i < data.length; i++) {
     if (!data[i][2]) continue;
+    const tanggal = formatRowDateWib_(data[i][2]);
+    const nama = String(data[i][8] || '').trim().replace(/\s+/g, ' ');
+    if (!tanggal || !nama) continue;
+
+    const kehRaw = String(data[i][9] || '').trim().toLowerCase();
+    let kehadiran = '';
+    if (kehRaw === 'hadir' || kehRaw === 'h' || kehRaw === 'masuk') kehadiran = 'Hadir';
+    else if (kehRaw === 'izin' || kehRaw === 'i' || kehRaw === 'sakit' || kehRaw === 's' || kehRaw === 'dispensasi') kehadiran = 'Izin';
+    else if (kehRaw === 'alpa' || kehRaw === 'alpha' || kehRaw === 'a' || kehRaw === 'tidak hadir' || kehRaw === 'bolos') kehadiran = 'Alpa';
+    else kehadiran = String(data[i][9] || '').trim();
+
+    const pelanggaran = String(data[i][10] || '').trim();
+    const poin = Number(data[i][11]) || 0;
+    if (!kehadiran && !pelanggaran && poin <= 0) continue;
+
     const rec = {
-      tanggal: formatRowDateWib_(data[i][2]),
+      tanggal: tanggal,
       target: String(data[i][7] || '').trim(),
-      nama: String(data[i][8] || '').trim(),
-      kehadiran: String(data[i][9] || '').trim(),
-      pelanggaran: String(data[i][10] || '').trim(),
-      poin: Number(data[i][11]) || 0
+      nama: nama,
+      kehadiran: kehadiran || 'Alpa',
+      pelanggaran: pelanggaran,
+      poin: poin
     };
     if (nfcCol >= 0 && data[i][nfcCol]) rec.nfcCode = String(data[i][nfcCol]).trim();
     if (qrCol >= 0 && data[i][qrCol]) rec.qrCode = String(data[i][qrCol]).trim();
     if (metCol >= 0 && data[i][metCol]) rec.metode = String(data[i][metCol]).trim();
     if (jamCol >= 0 && data[i][jamCol]) rec.waktuScan = String(data[i][jamCol]).trim();
-    list.push(rec);
+
+    const dedupKey = normKey_(nama) + '||' + tanggal;
+    if (!dedupMap[dedupKey]) {
+      dedupOrder.push(dedupKey);
+    } else if (!rec.pelanggaran && dedupMap[dedupKey].pelanggaran && rec.kehadiran === dedupMap[dedupKey].kehadiran) {
+      rec.pelanggaran = dedupMap[dedupKey].pelanggaran;
+      rec.poin = Math.max(rec.poin, dedupMap[dedupKey].poin);
+    }
+    dedupMap[dedupKey] = rec;
   }
 
+  const list = dedupOrder.map(function (k) { return dedupMap[k]; });
   putChunkedCache_(chunkKey, list, 90);
   return list;
 }

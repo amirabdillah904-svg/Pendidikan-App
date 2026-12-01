@@ -3551,7 +3551,7 @@ Ya, Keluar
 <button type="button" id="sdhScopePeriodBtn" onclick="setSantriHistoryScope('period')" class="min-h-[32px] px-3 py-1 rounded-xl text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all">Periode Filter</button>
 </div>
 <label id="sdhCombineWrap" class="hidden inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-<input type="checkbox" id="sdhCombineActivitiesChk" checked onchange="toggleSantriHistoryCombine(this.checked)" class="w-4 h-4 accent-indigo-600 rounded">
+<input type="checkbox" id="sdhCombineActivitiesChk" onchange="toggleSantriHistoryCombine(this.checked)" class="w-4 h-4 accent-indigo-600 rounded">
 <span>Gabung WB + Takhassus</span>
 </label>
 </div>
@@ -5004,11 +5004,107 @@ searchDebounceTimeout = setTimeout(filterRekapVisual, 200);
 }
 
 
+function normalizeRekapDateStr(val) {
+const s = String(val || '').trim();
+if (!s) return '';
+if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+const m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+return s.slice(0, 10);
+}
+
+function normalizeRekapKehadiran(raw) {
+const k = String(raw || '').trim().toLowerCase();
+if (!k) return '';
+if (k === 'hadir' || k === 'h' || k === 'masuk') return 'Hadir';
+if (k === 'izin' || k === 'i' || k === 'sakit' || k === 's' || k === 'dispensasi') return 'Izin';
+if (k === 'alpa' || k === 'alpha' || k === 'a' || k === 'tidak hadir' || k === 'bolos') return 'Alpa';
+return '';
+}
+
+function mergeUniquePelanggaranStr(aStr, bStr) {
+const ignored = new Set(['', '-', '–', '—', 'tidak ada', 'nihil', 'none', 'kosong', '0']);
+const out = [];
+const seen = new Set();
+[aStr, bStr].forEach(src => {
+String(src || '').split(/[,;|]+/).forEach(part => {
+const clean = part.trim();
+const key = clean.toLowerCase();
+if (!clean || ignored.has(key) || seen.has(key)) return;
+seen.add(key);
+out.push(clean);
+});
+});
+return out;
+}
+
+/**
+ * Deduplikasi catatan absensi per (nama normalisasi, tanggal YYYY-MM-DD) dalam 1 kegiatan.
+ * Mencegah 1 tanggal (mis. tanggal 19 Izin/Alpa) terhitung dobel akibat baris ganda,
+ * perbedaan spasi/huruf kapital nama, atau pembaruan absensi pada hari yang sama.
+ */
+function deduplicateRekapRows(rows) {
+if (!Array.isArray(rows) || !rows.length) return [];
+const map = new Map();
+const order = [];
+
+for (let i = 0; i < rows.length; i++) {
+const r = rows[i];
+if (!r || typeof r !== 'object') continue;
+const tgl = normalizeRekapDateStr(r.tanggal);
+const namaRaw = String(r.nama || '').trim().replace(/\s+/g, ' ');
+if (!tgl || !namaRaw) continue;
+const namaKey = namaRaw.toLowerCase();
+const kehNorm = normalizeRekapKehadiran(r.kehadiran);
+const targetClean = String(r.target || '').trim();
+const pelClean = String(r.pelanggaran || '').trim();
+const poinNum = Math.max(0, Number(r.poin) || 0);
+
+// Abaikan baris kosong tanpa status kehadiran maupun pelanggaran
+if (!kehNorm && !pelClean && poinNum <= 0) continue;
+
+const key = `${namaKey}||${tgl}`;
+if (!map.has(key)) {
+const item = Object.assign({}, r, {
+tanggal: tgl,
+nama: namaRaw,
+target: targetClean || 'Umum',
+kehadiran: kehNorm || 'Alpa',
+pelanggaran: pelClean,
+poin: poinNum
+});
+map.set(key, item);
+order.push(key);
+} else {
+// Baris lebih baru di sheet menimpa status pada tanggal yang sama (upsert), tanpa menggandakan hitungan
+const prev = map.get(key);
+const nextKeh = kehNorm || prev.kehadiran;
+const mergedTags = mergeUniquePelanggaranStr(prev.pelanggaran, pelClean);
+const nextPel = pelClean ? mergedTags.join(', ') : (nextKeh === prev.kehadiran ? prev.pelanggaran : '');
+const nextPoin = nextPel
+  ? Math.max(poinNum, prev.poin, mergedTags.length)
+  : (nextKeh === prev.kehadiran ? Math.max(poinNum, prev.poin) : poinNum);
+map.set(key, Object.assign({}, prev, r, {
+tanggal: tgl,
+nama: namaRaw || prev.nama,
+target: targetClean || prev.target || 'Umum',
+kehadiran: nextKeh,
+pelanggaran: nextPel,
+poin: nextPoin
+}));
+}
+}
+
+return order.map(k => map.get(k));
+}
+window.deduplicateRekapRows = deduplicateRekapRows;
+
 function loadRekap(force = false) {
 const act = document.getElementById('rekAct')?.value || 'wb';
 const badge = document.getElementById('rekLoadingBadge');
 if (!force && rekCache[act]) {
-rekData = rekCache[act];
+rekData = deduplicateRekapRows(rekCache[act]);
+rekCache[act] = rekData;
 filterRekapVisual();
 if (typeof window.syncMissingFromRekapUpdate === 'function') {
 window.syncMissingFromRekapUpdate(act);
@@ -5020,20 +5116,27 @@ google.script.run
 .withSuccessHandler(res => {
 if (badge) badge.classList.add('hidden');
 if (Array.isArray(res)) {
-rekData = res;
-rekCache[act] = res;
+const cleaned = deduplicateRekapRows(res);
+rekCache[act] = cleaned;
+if ((document.getElementById('rekAct')?.value || 'wb') === act) {
+rekData = cleaned;
+}
 if (typeof window.syncMissingFromRekapUpdate === 'function') {
 window.syncMissingFromRekapUpdate(act);
 }
 } else if (!rekCache[act]) {
-rekData = [];
+if ((document.getElementById('rekAct')?.value || 'wb') === act) rekData = [];
 }
+if ((document.getElementById('rekAct')?.value || 'wb') === act) {
 filterRekapVisual();
+}
 })
 .withFailureHandler(() => {
 if (badge) badge.classList.add('hidden');
-rekData = Array.isArray(rekCache[act]) ? rekCache[act] : [];
+if ((document.getElementById('rekAct')?.value || 'wb') === act) {
+rekData = Array.isArray(rekCache[act]) ? deduplicateRekapRows(rekCache[act]) : [];
 filterRekapVisual();
+}
 })
 .getRekapData(act);
 }
@@ -5083,7 +5186,8 @@ else if (timeMode === 'range') periodBadge.innerText = (startDate && endDate) ? 
 }
 
 
-const fData = (rekData || []).filter(r => {
+const uniqueRekData = deduplicateRekapRows(rekData || []);
+const fData = uniqueRekData.filter(r => {
 if (tgt && String(r.target || '').trim() !== tgt) return false;
 if (searchQ && !String(r.nama || '').toLowerCase().includes(searchQ)) return false;
 const tgl = String(r.tanggal || '');
@@ -5102,13 +5206,19 @@ return true;
 
 let cH = 0, cI = 0, cA = 0;
 const sStats = {};
+const canonicalNameByNorm = {};
 const roomMap = {};
 
 
 fData.forEach(r => {
-const nama = String(r.nama || 'Tanpa Nama').trim();
+const rawNama = String(r.nama || 'Tanpa Nama').trim().replace(/\s+/g, ' ');
+const normN = rawNama.toLowerCase();
+if (!canonicalNameByNorm[normN]) canonicalNameByNorm[normN] = rawNama;
+const nama = canonicalNameByNorm[normN];
 const kamar = String(r.target || 'Umum').trim();
-const keh = String(r.kehadiran || '').toLowerCase();
+const kehNorm = normalizeRekapKehadiran(r.kehadiran);
+if (!kehNorm) return;
+const keh = kehNorm.toLowerCase();
 const poin = Number(r.poin) || 0;
 
 
@@ -5120,12 +5230,12 @@ roomMap[kamar].add(nama);
 
 
 sStats[nama].total++;
-sStats[nama].records.push({ tanggal: r.tanggal, kehadiran: r.kehadiran, pelanggaran: r.pelanggaran || '', poin });
+sStats[nama].records.push({ tanggal: r.tanggal, kehadiran: kehNorm, pelanggaran: r.pelanggaran || '', poin });
 
 
 if (keh === 'hadir') { sStats[nama].hadir++; cH++; }
 else if (keh === 'izin') { sStats[nama].izin++; cI++; }
-else { sStats[nama].alpaLangsung++; cA++; }
+else if (keh === 'alpa') { sStats[nama].alpaLangsung++; cA++; }
 
 
 sStats[nama].poinMentah += poin;
@@ -5147,7 +5257,7 @@ window.currentSStats = sStats;
 window.roomMembersMap = roomMap;
 
 
-const tot = fData.length;
+const tot = cH + cI + cA;
 const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
 setT('ctDat', tot);
 setT('stHadir', tot ? Math.round((cH / tot) * 100) + '%' : '0%');
@@ -5233,18 +5343,10 @@ let roomDetailFilterMode = 'all';
 function getMemberAllTimeViolationSummary(nama, act) {
 const norm = String(nama || '').trim().toLowerCase().replace(/\s+/g, ' ');
 if (!norm) return { count: 0, poin: 0 };
-const sources = [];
-const isSantriAct = (act === 'wb' || act === 'takhassus');
-if (isSantriAct) {
-if (Array.isArray(rekCache.wb)) sources.push(...rekCache.wb);
-if (Array.isArray(rekCache.takhassus)) sources.push(...rekCache.takhassus);
-if (!sources.length && Array.isArray(rekData)) sources.push(...rekData);
-} else {
-const cur = Array.isArray(rekCache[act]) ? rekCache[act] : (Array.isArray(rekData) ? rekData : []);
-sources.push(...cur);
-}
+const curRaw = Array.isArray(rekCache[act]) ? rekCache[act] : (Array.isArray(rekData) ? rekData : []);
+const deduped = deduplicateRekapRows(curRaw);
 let count = 0, poin = 0;
-sources.forEach(r => {
+deduped.forEach(r => {
 const rn = String(r.nama || '').trim().toLowerCase().replace(/\s+/g, ' ');
 if (rn !== norm) return;
 const pel = String(r.pelanggaran || '').trim();
@@ -7621,12 +7723,13 @@ const actLabels = { wb: 'Wajib Belajar', takhassus: 'Takhassus', musyrif: 'Musyr
 if (scope === 'period') {
 const s = (window.currentSStats && window.currentSStats[nama]) ? window.currentSStats[nama] : null;
 const recs = (s && Array.isArray(s.records)) ? s.records : [];
-return recs.map(r => ({
-tanggal: String(r.tanggal || '').slice(0, 10),
-kehadiran: String(r.kehadiran || ''),
+const dedupPeriod = deduplicateRekapRows(recs.map(r => Object.assign({}, r, { nama: nama, target: s ? (s.kamar || '') : '' })));
+return dedupPeriod.map(r => ({
+tanggal: r.tanggal,
+kehadiran: r.kehadiran,
 pelanggaran: String(r.pelanggaran || '').trim(),
 poin: Number(r.poin) || 0,
-target: s ? (s.kamar || '') : '',
+target: r.target || (s ? (s.kamar || '') : ''),
 actKey: act,
 actLabel: actLabels[act] || act
 }));
@@ -7635,12 +7738,13 @@ actLabel: actLabels[act] || act
 const merged = [];
 const addFromArr = (arr, actKey) => {
 if (!Array.isArray(arr)) return;
-arr.forEach(r => {
+const deduped = deduplicateRekapRows(arr);
+deduped.forEach(r => {
 const rn = String(r.nama || '').trim().toLowerCase().replace(/\s+/g, ' ');
 if (rn !== norm) return;
 merged.push({
-tanggal: String(r.tanggal || '').slice(0, 10),
-kehadiran: String(r.kehadiran || ''),
+tanggal: r.tanggal,
+kehadiran: r.kehadiran,
 pelanggaran: String(r.pelanggaran || '').trim(),
 poin: Number(r.poin) || 0,
 target: String(r.target || '').trim(),
@@ -7663,6 +7767,35 @@ addFromArr(curArr, act);
 return merged;
 }
 
+function ensureSiblingActivityLoadedForHistory() {
+const st = santriHistoryModalState;
+if (!st.combineSantriActivities) return;
+const siblingAct = st.act === 'wb' ? 'takhassus' : (st.act === 'takhassus' ? 'wb' : '');
+if (!siblingAct || (Array.isArray(rekCache[siblingAct]) && rekCache[siblingAct].length > 0)) return;
+if (window.google && google.script && google.script.run && typeof google.script.run.getRekapData === 'function') {
+const targetNama = st.nama;
+st.loadingSibling = true;
+renderSantriDetailHistoryModal();
+google.script.run
+.withSuccessHandler(res => {
+if (Array.isArray(res)) rekCache[siblingAct] = deduplicateRekapRows(res);
+st.loadingSibling = false;
+const modal = document.getElementById('santriDetailHistoryModal');
+if (modal && !modal.classList.contains('hidden') && st.nama === targetNama) {
+renderSantriDetailHistoryModal();
+}
+})
+.withFailureHandler(() => {
+st.loadingSibling = false;
+const modal = document.getElementById('santriDetailHistoryModal');
+if (modal && !modal.classList.contains('hidden') && st.nama === targetNama) {
+renderSantriDetailHistoryModal();
+}
+})
+.getRekapData(siblingAct);
+}
+}
+
 function switchSantriDetailTab(tab) {
 santriHistoryModalState.activeTab = tab === 'kehadiran' ? 'kehadiran' : 'pelanggaran';
 renderSantriDetailHistoryModal();
@@ -7672,12 +7805,18 @@ function setSantriHistoryScope(scope) {
 santriHistoryModalState.scope = scope === 'period' ? 'period' : 'all';
 santriHistoryModalState.selectedTypeFilter = 'ALL';
 renderSantriDetailHistoryModal();
+if (santriHistoryModalState.scope === 'all' && santriHistoryModalState.combineSantriActivities) {
+ensureSiblingActivityLoadedForHistory();
+}
 }
 
 function toggleSantriHistoryCombine(checked) {
 santriHistoryModalState.combineSantriActivities = Boolean(checked);
 santriHistoryModalState.selectedTypeFilter = 'ALL';
 renderSantriDetailHistoryModal();
+if (santriHistoryModalState.combineSantriActivities) {
+ensureSiblingActivityLoadedForHistory();
+}
 }
 
 function setSantriHistoryTypeFilter(typeVal) {
@@ -7969,13 +8108,15 @@ const s = (window.currentSStats && window.currentSStats[nama]) ? window.currentS
 const kamar = (s && s.kamar) ? s.kamar : (currentDetailRoomName || 'Umum');
 const actSel = document.getElementById('rekAct');
 const actText = actSel ? actSel.options[actSel.selectedIndex].text : 'Kegiatan';
+const openedFromAlpaOrIzin = (tableId === 'listAlpa' || tableId === 'listIzin');
 
 santriHistoryModalState.nama = nama;
 santriHistoryModalState.act = act;
 santriHistoryModalState.tableId = tableId || 'roomDetail';
-santriHistoryModalState.activeTab = (tableId === 'listAlpa' || tableId === 'listIzin') ? 'kehadiran' : 'pelanggaran';
-santriHistoryModalState.scope = 'all';
-santriHistoryModalState.combineSantriActivities = (act === 'wb' || act === 'takhassus');
+santriHistoryModalState.activeTab = openedFromAlpaOrIzin ? 'kehadiran' : 'pelanggaran';
+// Dari daftar Rekap Alpa/Izin, tampilkan sesuai periode & kegiatan aktif agar angka cocok 100% (tidak tergabung 2 kegiatan)
+santriHistoryModalState.scope = openedFromAlpaOrIzin ? 'period' : 'all';
+santriHistoryModalState.combineSantriActivities = false;
 santriHistoryModalState.selectedTypeFilter = 'ALL';
 santriHistoryModalState.loadingSibling = false;
 
@@ -7983,31 +8124,6 @@ const nameEl = document.getElementById('sdhMemberName');
 const metaEl = document.getElementById('sdhMemberMeta');
 if (nameEl) nameEl.innerText = nama || 'Santri';
 if (metaEl) metaEl.innerText = `${kamar} • ${actText}`;
-
-// Jika santri (WB/Takhassus) dan kegiatan pasangannya belum ada di rekCache, muat diam-diam di latar belakang
-const siblingAct = act === 'wb' ? 'takhassus' : (act === 'takhassus' ? 'wb' : '');
-if (siblingAct && (!Array.isArray(rekCache[siblingAct]) || rekCache[siblingAct].length === 0)) {
-if (window.google && google.script && google.script.run && typeof google.script.run.getRekapData === 'function') {
-santriHistoryModalState.loadingSibling = true;
-google.script.run
-.withSuccessHandler(res => {
-if (Array.isArray(res)) rekCache[siblingAct] = res;
-santriHistoryModalState.loadingSibling = false;
-const modal = document.getElementById('santriDetailHistoryModal');
-if (modal && !modal.classList.contains('hidden') && santriHistoryModalState.nama === nama) {
-renderSantriDetailHistoryModal();
-}
-})
-.withFailureHandler(() => {
-santriHistoryModalState.loadingSibling = false;
-const modal = document.getElementById('santriDetailHistoryModal');
-if (modal && !modal.classList.contains('hidden') && santriHistoryModalState.nama === nama) {
-renderSantriDetailHistoryModal();
-}
-})
-.getRekapData(siblingAct);
-}
-}
 
 renderSantriDetailHistoryModal();
 openModal('santriDetailHistoryModal');

@@ -794,7 +794,8 @@
         if (global.google && global.google.script && global.google.script.run && typeof global.google.script.run.getRekapData === 'function') {
           global.google.script.run
             .withSuccessHandler(res => {
-              const arr = Array.isArray(res) ? res : [];
+              const rawArr = Array.isArray(res) ? res : [];
+              const arr = typeof global.deduplicateRekapRows === 'function' ? global.deduplicateRekapRows(rawArr) : rawArr;
               if (!global.rekCache) global.rekCache = {};
               if (arr.length > 0 || !global.rekCache[actType]) {
                 global.rekCache[actType] = arr;
@@ -902,9 +903,10 @@
 
     tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-slate-400 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memuat daftar alpa ' + (suratTargetMode === 'musyrif' ? 'Musyrif' : 'Santri') + '...</td></tr>';
 
+    const dedup = rows => (typeof global.deduplicateRekapRows === 'function' ? global.deduplicateRekapRows(rows) : (rows || []));
     let rawRecords = [];
     if (suratTargetMode === 'musyrif') {
-      const musRows = await fetchRekapCached('musyrif');
+      const musRows = dedup(await fetchRekapCached('musyrif'));
       rawRecords = filterRowsByActiveRekapPeriod(musRows).map(r => Object.assign({}, r, { sumber: 'Musyrif' }));
     } else {
       const activeRekAct = document.getElementById('rekAct')?.value || 'wb';
@@ -912,18 +914,21 @@
         fetchRekapCached('wb'),
         fetchRekapCached('takhassus')
       ]);
-      const fWb = filterRowsByActiveRekapPeriod(wbRows).map(r => Object.assign({}, r, { sumber: 'WB' }));
-      const fTk = filterRowsByActiveRekapPeriod(tkRows).map(r => Object.assign({}, r, { sumber: 'Takhassus' }));
+      const fWb = filterRowsByActiveRekapPeriod(dedup(wbRows)).map(r => Object.assign({}, r, { sumber: 'WB' }));
+      const fTk = filterRowsByActiveRekapPeriod(dedup(tkRows)).map(r => Object.assign({}, r, { sumber: 'Takhassus' }));
       rawRecords = (activeRekAct === 'takhassus' && fTk.length && !fWb.length) ? fTk : fWb.concat(fTk);
     }
 
     const grouped = {};
+    const seenAlpaKey = new Set();
+    const seenPelKey = new Set();
     rawRecords.forEach(r => {
-      const nama = String(r.nama || '').trim();
+      const nama = String(r.nama || '').trim().replace(/\s+/g, ' ');
       if (!nama) return;
-      const keh = String(r.kehadiran || '').toLowerCase();
-      const pel = String(r.pelanggaran || '').trim();
-      const isAlpa = keh === 'alpa' || (keh !== 'hadir' && keh !== 'izin' && keh !== '');
+      const tgl = String(r.tanggal || '').trim().slice(0, 10);
+      const keh = normalizeKehadiranStatus(r.kehadiran);
+      const pel = parsePelanggaranTokens(r.pelanggaran).join(', ');
+      const isAlpa = keh === 'Alpa';
       if (!isAlpa && !pel) return;
 
       const key = normText(nama);
@@ -937,12 +942,15 @@
           pelList: []
         };
       }
-      if (isAlpa) {
+      const dedupSlot = `${key}||${r.sumber || ''}||${tgl}`;
+      if (isAlpa && !seenAlpaKey.has(dedupSlot)) {
+        seenAlpaKey.add(dedupSlot);
         grouped[key].alpaCount++;
-        grouped[key].alpaDates.push({ tanggal: String(r.tanggal || '-'), sumber: r.sumber || '' });
+        grouped[key].alpaDates.push({ tanggal: tgl || '-', sumber: r.sumber || '' });
       }
-      if (pel) {
-        grouped[key].pelList.push({ tanggal: String(r.tanggal || '-'), ket: pel, sumber: r.sumber || '' });
+      if (pel && !seenPelKey.has(dedupSlot)) {
+        seenPelKey.add(dedupSlot);
+        grouped[key].pelList.push({ tanggal: tgl || '-', ket: pel, sumber: r.sumber || '' });
       }
     });
 
@@ -2226,24 +2234,35 @@
         ? [matchedChild.kamar ? ('Kamar ' + matchedChild.kamar) : '', matchedChild.kelas].filter(Boolean).join(' • ') || 'Santri YPM Al-Rifa\'ie 2'
         : 'Santri YPM Al-Rifa\'ie 2';
 
-      const wbRows = (global.rekCache && global.rekCache.wb) || [];
-      const tkRows = (global.rekCache && global.rekCache.takhassus) || [];
-      const allChildRecs = hasSelectedChild
-        ? wbRows.concat(tkRows).filter(r => {
-            const rn = normText(r.nama);
-            const target = normText(displayChildName);
-            if (!target || !rn) return false;
-            return (rn === target || rn.includes(target) || target.includes(rn)) && String(r.tanggal || '').startsWith(todayYm);
-          })
+      const dedup = rows => (typeof global.deduplicateRekapRows === 'function' ? global.deduplicateRekapRows(rows) : (rows || []));
+      const wbRows = dedup((global.rekCache && global.rekCache.wb) || []).map(r => Object.assign({}, r, { __act: 'wb' }));
+      const tkRows = dedup((global.rekCache && global.rekCache.takhassus) || []).map(r => Object.assign({}, r, { __act: 'takhassus' }));
+      const targetNorm = normText(displayChildName);
+      const combinedMonth = hasSelectedChild
+        ? wbRows.concat(tkRows).filter(r => String(r.tanggal || '').startsWith(todayYm))
         : [];
+      const exactChildRecs = combinedMonth.filter(r => normText(r.nama) === targetNorm);
+      const matchedChildRecs = exactChildRecs.length
+        ? exactChildRecs
+        : combinedMonth.filter(r => {
+            const rn = normText(r.nama);
+            return Boolean(targetNorm && rn && (rn.includes(targetNorm) || targetNorm.includes(rn)));
+          });
+      const seenChildDayAct = new Set();
+      const allChildRecs = matchedChildRecs.filter(r => {
+        const k = `${r.__act || ''}||${String(r.tanggal || '').slice(0, 10)}`;
+        if (seenChildDayAct.has(k)) return false;
+        seenChildDayAct.add(k);
+        return true;
+      });
 
       let cH = 0, cI = 0, cA = 0;
       const pelNotes = [];
       allChildRecs.forEach(r => {
-        const k = String(r.kehadiran || '').toLowerCase();
-        if (k === 'hadir') cH++;
-        else if (k === 'izin') cI++;
-        else cA++;
+        const k = normalizeKehadiranStatus(r.kehadiran);
+        if (k === 'Hadir') cH++;
+        else if (k === 'Izin') cI++;
+        else if (k === 'Alpa') cA++;
         if (r.pelanggaran && String(r.pelanggaran).trim()) {
           pelNotes.push({ tanggal: r.tanggal, ket: r.pelanggaran });
         }
