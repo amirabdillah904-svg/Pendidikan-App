@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alrifaie-pwa-v33';
+const CACHE_NAME = 'alrifaie-pwa-v34';
 const CORE_ASSETS = [
   './',
   './index.html',

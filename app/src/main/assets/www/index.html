@@ -337,17 +337,17 @@ theme: {
 extend: {
 colors: {
 brand: {
-50: '#F5F3FF',
-100: '#EDE9FE',
-200: '#DDD6FE',
-300: '#C4B5FD',
-400: '#A78BFA',
-500: '#6D28D9',
-600: '#5B21B6',
-700: '#4C1D95',
-800: '#3B0764',
-900: '#2E1065',
-950: '#1A0B2E'
+50: '#EEF2FF',
+100: '#E0E7FF',
+200: '#C7D2FE',
+300: '#A5B4FC',
+400: '#818CF8',
+500: '#6366F1',
+600: '#4F46E5',
+700: '#4338CA',
+800: '#3730A3',
+900: '#312E81',
+950: '#1E1B4B'
 }
 }
 }
@@ -377,15 +377,14 @@ font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe U
 
 
 :root {
---bg-page: #F3F4F6;
+--bg-page: #F8FAFC;
 --bg-surface: #FFFFFF;
---border-subtle: #E5E7EB;
---text-main: #111827;
---text-muted: #4B5563;
---accent-indigo: #5B21B6;
---accent-indigo-light: #6D28D9;
---accent-purple-dark: #3B0764;
---accent-mint: #059669;
+--border-subtle: #E2E8F0;
+--text-main: #0F172A;
+--text-muted: #475569;
+--accent-indigo: #4F46E5;
+--accent-indigo-light: #6366F1;
+--accent-mint: #10B981;
 --accent-mint-glow: #34D399;
 --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -393,11 +392,11 @@ font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe U
 
 
 html.dark {
---bg-page: #120B20;
---bg-surface: #1D1530;
---border-subtle: #3B2F56;
---text-main: #F9FAFB;
---text-muted: #D1D5DB;
+--bg-page: #0F172A;
+--bg-surface: #1E293B;
+--border-subtle: #334155;
+--text-main: #F8FAFC;
+--text-muted: #CBD5E1;
 color-scheme: dark;
 }
 
@@ -414,39 +413,39 @@ overflow-x: clip;
 transition: background-color 0.2s ease, color 0.2s ease;
 }
 html.dark body {
-background-color: #120B20 !important;
-color: #F9FAFB !important;
+background-color: #0F172A !important;
+color: #F8FAFC !important;
 }
 html.dark .bg-white {
-background-color: #1D1530 !important;
+background-color: #1E293B !important;
 }
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/70,
 html.dark .bg-slate-50\/80,
 html.dark .bg-slate-50\/90 {
-background-color: #171026 !important;
+background-color: #172236 !important;
 }
 html.dark .bg-slate-100 {
-background-color: #271C3F !important;
+background-color: #263348 !important;
 }
 html.dark .border-slate-100,
 html.dark .border-slate-200,
 html.dark .border-slate-200\/80 {
-border-color: rgba(196, 181, 253, 0.20) !important;
+border-color: rgba(148, 163, 184, 0.22) !important;
 }
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
-color: #F9FAFB !important;
+color: #F8FAFC !important;
 }
 html.dark .text-slate-700 {
-color: #E5E7EB !important;
+color: #E2E8F0 !important;
 }
 html.dark .text-slate-400,
 html.dark .text-slate-500 {
-color: #CBD5E1 !important;
+color: #94A3B8 !important;
 }
 html.dark .text-slate-600 {
-color: #E2E8F0 !important;
+color: #CBD5E1 !important;
 }
 #themeFeedbackToast {
 position: fixed;
@@ -464,60 +463,26 @@ transform: translate3d(-50%, 0, 0);
 }
 
 
-/* Institutional Flat Cards (PUSAKA-inspired Clean Surface) */
+/* Modern Crisp Cards (Indigo, Mint & Slate) */
 .clean-card, .bento-card {
 background-color: var(--bg-surface);
-border: 1px solid #E5E7EB;
-border-radius: 14px;
-box-shadow: 0 1px 3px rgba(17, 24, 39, 0.05);
-transition: border-color 0.18s ease, box-shadow 0.18s ease;
+border: 1px solid #E2E8F0;
+border-radius: 20px;
+box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+transition: transform 0.2s var(--ease-spring), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 html.dark .clean-card, html.dark .bento-card {
-background-color: #1D1530;
-border-color: rgba(196, 181, 253, 0.18);
-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+background: linear-gradient(160deg, #1E293B 0%, #172236 100%);
+border-color: rgba(148, 163, 184, 0.24);
+box-shadow: 0 10px 24px -10px rgba(2, 6, 23, 0.6), 0 1px 0 0 rgba(255, 255, 255, 0.06) inset;
 }
 .att-row-missing {
 background-color: #FFFBEB !important;
-box-shadow: inset 4px 0 0 #D97706 !important;
+box-shadow: inset 4px 0 0 #F59E0B !important;
 }
 html.dark .att-row-missing {
 background-color: rgba(120, 53, 15, 0.28) !important;
 box-shadow: inset 4px 0 0 #F59E0B !important;
-}
-.pusaka-cat-pill {
-border: 1px solid #E5E7EB;
-background-color: #FFFFFF;
-color: #374151;
-transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
-}
-html.dark .pusaka-cat-pill {
-background-color: #1D1530;
-border-color: rgba(196, 181, 253, 0.22);
-color: #E5E7EB;
-}
-.pusaka-cat-pill.is-active {
-background-color: #5B21B6;
-border-color: #5B21B6;
-color: #FFFFFF;
-}
-.pusaka-service-tile {
-background-color: #FFFFFF;
-border: 1px solid #E5E7EB;
-border-radius: 12px;
-transition: border-color 0.16s ease, background-color 0.16s ease;
-}
-.pusaka-service-tile:hover {
-border-color: #A78BFA;
-background-color: #F5F3FF;
-}
-html.dark .pusaka-service-tile {
-background-color: #1D1530;
-border-color: rgba(196, 181, 253, 0.18);
-}
-html.dark .pusaka-service-tile:hover {
-border-color: #A78BFA;
-background-color: #271C3F;
 }
 .clean-bottom-sheet {
 position: fixed;
@@ -611,33 +576,35 @@ box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.24);
 }
 
 
-/* Institutional Header & Clean Sidebar */
+/* Modern Indigo-Emerald Header & Frosted Sidebar */
 .clean-header {
-background-color: #5B21B6;
-border-bottom: 2px solid #3B0764;
-box-shadow: 0 1px 4px rgba(59, 7, 100, 0.18);
-transition: background-color 0.2s ease, border-color 0.2s ease;
+background: linear-gradient(135deg, #4F46E5 0%, #4338CA 58%, #059669 100%);
+border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+box-shadow: 0 6px 20px -6px rgba(79, 70, 229, 0.35);
+transition: background 0.2s ease, border-color 0.2s ease;
 }
 html.dark .clean-header {
-background-color: #2E1065;
-border-bottom-color: #4C1D95;
-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+background: linear-gradient(135deg, #1E1B4B 0%, #1E293B 60%, #064E3B 100%);
+border-bottom-color: rgba(148, 163, 184, 0.2);
+box-shadow: 0 6px 22px -6px rgba(2, 6, 23, 0.65);
 }
 
 
 .clean-sidebar {
-background-color: #FFFFFF;
-border: 1px solid #E5E7EB;
-box-shadow: 0 8px 24px rgba(17, 24, 39, 0.12);
+background: rgba(255, 255, 255, 0.96);
+backdrop-filter: blur(16px);
+-webkit-backdrop-filter: blur(16px);
+border: 1px solid rgba(226, 232, 240, 0.9);
+box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.18);
 overscroll-behavior: contain;
 backface-visibility: hidden;
 -webkit-backface-visibility: hidden;
 transition: transform 0.26s var(--ease-spring), background-color 0.2s ease, border-color 0.2s ease;
 }
 html.dark .clean-sidebar {
-background-color: #1D1530;
-border-color: rgba(196, 181, 253, 0.2);
-box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+background: rgba(15, 23, 42, 0.95);
+border-color: rgba(148, 163, 184, 0.22);
+box-shadow: 0 18px 46px -10px rgba(2, 6, 23, 0.72);
 }
 
 
@@ -681,39 +648,41 @@ opacity: 1;
 }
 
 
-/* Institutional Docked Bottom Navigation Bar (Clean, No Blur) */
+/* Floating Capsule Bottom Navigation Bar */
 .clean-bottom-bar {
 position: fixed !important;
-bottom: 0 !important;
-left: 0 !important;
-right: 0 !important;
-width: 100% !important;
-max-width: 100% !important;
+bottom: max(8px, env(safe-area-inset-bottom, 8px)) !important;
+left: 10px !important;
+right: 10px !important;
+width: auto !important;
+max-width: 560px !important;
 margin: 0 auto !important;
 z-index: 45 !important;
-background-color: #FFFFFF;
-border-top: 1px solid #E5E7EB;
-box-shadow: 0 -2px 10px rgba(17, 24, 39, 0.06);
-padding-bottom: max(4px, env(safe-area-inset-bottom, 4px));
+border-radius: 24px;
+background: rgba(255, 255, 255, 0.92);
+backdrop-filter: blur(16px);
+-webkit-backdrop-filter: blur(16px);
+border: 1px solid rgba(226, 232, 240, 0.9);
+box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.2), 0 4px 12px -4px rgba(79, 70, 229, 0.12);
 transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 html.dark .clean-bottom-bar {
-background-color: #1D1530;
-border-top-color: rgba(196, 181, 253, 0.2);
-box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.35);
+background: rgba(15, 23, 42, 0.92);
+border-color: rgba(148, 163, 184, 0.24);
+box-shadow: 0 16px 40px -10px rgba(2, 6, 23, 0.78), 0 0 0 1px rgba(99, 102, 241, 0.18);
 }
 
 
 .bottom-nav-item {
 position: relative;
-color: #6B7280;
-border-radius: 10px;
+color: #64748B;
+border-radius: 14px;
 min-height: 48px;
 padding: 4px 2px;
 transition: color 0.16s ease;
 }
 html.dark .bottom-nav-item {
-color: #9CA3AF;
+color: #94A3B8;
 }
 .bottom-nav-item:active {
 opacity: 0.78;
@@ -725,15 +694,15 @@ border-radius: 9999px;
 display: flex;
 align-items: center;
 justify-content: center;
-transition: background-color 0.18s ease, color 0.18s ease;
+transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s var(--ease-spring);
 }
 .bottom-nav-item:hover .bnav-icon-pill {
-background-color: #F5F3FF;
-color: #5B21B6;
+background-color: #EEF2FF;
+color: #4F46E5;
 }
 html.dark .bottom-nav-item:hover .bnav-icon-pill {
-background-color: rgba(196, 181, 253, 0.14);
-color: #DDD6FE;
+background-color: rgba(99, 102, 241, 0.18);
+color: #C7D2FE;
 }
 .bottom-nav-item .bnav-label {
 font-size: 10px;
@@ -743,17 +712,17 @@ line-height: 1.15;
 display: none;
 }
 .bottom-nav-item.is-active {
-color: #5B21B6;
+color: #4F46E5;
 }
 html.dark .bottom-nav-item.is-active {
-color: #C4B5FD;
+color: #6EE7B7;
 }
 .bottom-nav-item.is-active .bnav-icon-pill {
-background-color: #EDE9FE;
-color: #5B21B6;
+background: linear-gradient(135deg, #EEF2FF 0%, #D1FAE5 100%);
+color: #4F46E5;
 }
 html.dark .bottom-nav-item.is-active .bnav-icon-pill {
-background-color: #4C1D95;
+background: linear-gradient(135deg, #4F46E5 0%, #059669 100%);
 color: #FFFFFF;
 }
 .bottom-nav-item.is-active .bnav-label {
@@ -762,19 +731,20 @@ font-weight: 700;
 .bnav-menu-orb {
 width: 44px;
 height: 44px;
-border-radius: 12px;
-background-color: #F5F3FF;
-border: 1px solid #DDD6FE;
-color: #5B21B6;
+border-radius: 15px;
+background: linear-gradient(135deg, #4F46E5 0%, #059669 100%);
+border: 1px solid rgba(255, 255, 255, 0.28);
+color: #FFFFFF;
 display: flex;
 align-items: center;
 justify-content: center;
 flex-shrink: 0;
+box-shadow: 0 6px 14px -4px rgba(79, 70, 229, 0.45);
 }
 html.dark .bnav-menu-orb {
-background-color: #2E1065;
-border-color: #5B21B6;
-color: #DDD6FE;
+background: linear-gradient(135deg, #6366F1 0%, #10B981 100%);
+border-color: rgba(255, 255, 255, 0.2);
+color: #FFFFFF;
 }
 
 
@@ -852,13 +822,13 @@ background: linear-gradient(90deg, rgba(148, 163, 184, 0.35), transparent);
 
 
 .hero-banner {
-background: linear-gradient(135deg, #3B0764 0%, #5B21B6 100%);
+background: linear-gradient(135deg, #312E81 0%, #4F46E5 55%, #059669 100%);
 background-size: cover;
 background-position: center;
 background-repeat: no-repeat;
-border-radius: 14px;
-border: 1px solid #4C1D95;
-box-shadow: 0 4px 14px -4px rgba(59, 7, 100, 0.28);
+border-radius: 22px;
+border: 1px solid rgba(255, 255, 255, 0.18);
+box-shadow: 0 12px 30px -10px rgba(79, 70, 229, 0.42);
 position: relative;
 overflow: hidden;
 transition: background-image 0.25s ease;
@@ -867,11 +837,11 @@ transition: background-image 0.25s ease;
 content: "";
 position: absolute;
 inset: 0;
-background: linear-gradient(135deg, rgba(59, 7, 100, 0.86) 0%, rgba(91, 33, 182, 0.72) 100%);
+background: linear-gradient(135deg, rgba(49, 46, 129, 0.82) 0%, rgba(79, 70, 229, 0.68) 56%, rgba(5, 150, 105, 0.64) 100%);
 pointer-events: none;
 }
 .hero-banner.has-custom-banner::after {
-background: linear-gradient(95deg, rgba(46, 16, 101, 0.72) 0%, rgba(59, 7, 100, 0.42) 55%, rgba(17, 24, 39, 0.22) 100%);
+background: linear-gradient(95deg, rgba(30, 27, 75, 0.72) 0%, rgba(49, 46, 129, 0.42) 55%, rgba(15, 23, 42, 0.22) 100%);
 }
 
 /* SweetAlert2 Styling (Crisp Light Default + High-Contrast Obsidian Dark) */
@@ -2161,7 +2131,7 @@ body { background: #ffffff !important; color: #000000 !important; }
 </div>
 <div class="min-w-0">
 <h2 id="headerAppTitle" class="text-xs sm:text-sm font-bold text-white truncate leading-tight">Departemen Pendidikan</h2>
-<span id="userSessionBadge" class="text-[10px] font-medium text-purple-200 block leading-none mt-0.5 truncate">YPM Al-Rifa'ie 2</span>
+<span id="userSessionBadge" class="text-[10px] font-medium text-indigo-100 block leading-none mt-0.5 truncate">YPM Al-Rifa'ie 2</span>
 </div>
 </div>
 
@@ -2186,7 +2156,7 @@ body { background: #ffffff !important; color: #000000 !important; }
 
 <aside id="appSidebar" class="clean-sidebar fixed md:sticky inset-y-0 md:top-16 left-0 z-[80] md:z-30 w-72 md:w-64 flex flex-col transform -translate-x-full md:translate-x-0 shrink-0">
 <!-- Header Profil & Identitas Institusional Sidebar -->
-<div class="relative overflow-hidden p-4 bg-[#3B0764] text-white shrink-0 border-b border-purple-900">
+<div class="relative overflow-hidden p-4 bg-gradient-to-br from-indigo-600 via-indigo-700 to-emerald-600 text-white shrink-0 border-b border-white/15">
 <div class="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10"></div>
 <div class="pointer-events-none absolute -left-4 -bottom-8 w-20 h-20 rounded-full bg-emerald-300/15"></div>
 <div class="relative z-10 flex items-center justify-between gap-2 mb-3">
@@ -2305,78 +2275,55 @@ body { background: #ffffff !important; color: #000000 !important; }
 <main class="flex-1 px-3.5 pt-3.5 md:p-6 pb-32 md:pb-20 space-y-4 w-full min-w-0" id="mainContentScroll">
 
 
-<!-- TAB HOME (DESAIN INSTITUSIONAL ALA PUSAKA: IDENTITAS, BANNER, KATEGORI A-E, GRID LAYANAN, RINGKASAN & INFO) -->
+<!-- TAB HOME (DESAIN BENTO MODERN INDIGO-EMERALD) -->
 <div id="tab-home" class="space-y-4 tab-content tab-enter">
-<div id="mainBanner" class="hero-banner px-4 py-4 text-white">
+<div id="mainBanner" class="hero-banner px-4 py-4 sm:p-5 text-white">
 <div class="relative z-10 flex items-center gap-3.5">
-<button type="button" id="bannerProfileBtn" onclick="openEditProfileModal()" aria-label="Edit Foto Profil" title="Ketuk untuk ubah foto profil" class="relative w-12 h-12 md:w-14 md:h-14 rounded-xl bg-white/15 hover:bg-white/25 border border-white/35 flex items-center justify-center shrink-0 text-lg font-bold active:scale-95 transition-all">
-<span class="w-full h-full rounded-[10px] overflow-hidden flex items-center justify-center">
+<button type="button" id="bannerProfileBtn" onclick="openEditProfileModal()" aria-label="Edit Foto Profil" title="Ketuk untuk ubah foto profil" class="relative w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/35 flex items-center justify-center shrink-0 text-lg font-bold active:scale-95 transition-all">
+<span class="w-full h-full rounded-[14px] overflow-hidden flex items-center justify-center">
 <img id="bannerProfileAvatarImg" src="" alt="Foto Profil" class="hidden w-full h-full object-cover">
 <span id="bannerProfileFallbackIcon" class="flex items-center justify-center"><i class="fa-solid fa-user-check"></i></span>
 </span>
-<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white text-[#5B21B6] shadow flex items-center justify-center">
+<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white text-indigo-600 shadow flex items-center justify-center">
 <i class="fa-solid fa-camera text-[9px]"></i>
 </span>
 </button>
 <div class="min-w-0 flex-1">
 <div class="flex items-center gap-2">
-<p class="text-[11px] text-purple-200 font-medium">Assalamu'alaikum,</p>
-<span id="serverRoleStatusBanner" class="hidden sm:inline-block px-2 py-0.5 bg-white/15 rounded text-[9.5px] font-bold uppercase tracking-wider">--</span>
+<p class="text-[11px] text-indigo-100 font-medium">Assalamu'alaikum,</p>
+<span id="serverRoleStatusBanner" class="hidden sm:inline-block px-2 py-0.5 bg-white/15 rounded-full text-[9.5px] font-bold uppercase tracking-wider">--</span>
 </div>
-<h1 id="welcomeUserName" class="text-base sm:text-lg font-bold truncate leading-snug">Petugas</h1>
+<h1 id="welcomeUserName" class="text-base sm:text-lg font-extrabold truncate leading-snug">Petugas</h1>
 <div class="flex items-center justify-between gap-2 mt-1 text-[11px]">
-<span id="serverDateBanner" class="text-purple-100 truncate">Memuat tanggal...</span>
-<span id="serverTimeBanner" class="font-semibold text-white shrink-0 px-2 py-0.5 rounded bg-white/15">--:--:-- WIB</span>
+<span id="serverDateBanner" class="text-indigo-50 truncate">Memuat tanggal...</span>
+<span id="serverTimeBanner" class="font-semibold text-white shrink-0 px-2 py-0.5 rounded-lg bg-white/15">--:--:-- WIB</span>
 </div>
 </div>
 </div>
 </div>
 
 
-<!-- BANNER PENGUMUMAN & INFORMASI PENTING -->
-<button type="button" id="pusakaAnnouncementBanner" onclick="openAllPengumumanSheet()" class="clean-card w-full p-3.5 text-left flex items-center gap-3 border-l-4 border-l-[#5B21B6] hover:bg-purple-50/40 dark:hover:bg-purple-950/20 transition-colors">
-<div class="w-10 h-10 rounded-xl bg-[#EDE9FE] dark:bg-[#2E1065] text-[#5B21B6] dark:text-purple-200 flex items-center justify-center shrink-0">
-<i class="fa-solid fa-bullhorn text-sm"></i>
-</div>
-<div class="min-w-0 flex-1">
-<div class="text-[10px] font-bold uppercase tracking-wider text-[#5B21B6] dark:text-purple-300">Informasi Resmi Lembaga</div>
-<div id="pusakaBannerHeadline" class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">Pantau pengumuman terbaru Departemen Pendidikan YPM Al-Rifa'ie 2</div>
-</div>
-<i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
-</button>
+<!-- RINGKASAN BENTO SESUAI PERAN -->
+<div id="roleBentoRoot" class="space-y-3"></div>
 
 
-<!-- KATEGORI MENU UTAMA A-E & GRID IKON LAYANAN -->
+<!-- MENU CEPAT (IKON LEGA & NYAMAN UNTUK IBU JARI) -->
 <div class="space-y-2.5">
 <div class="flex items-center justify-between gap-2">
-<h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Layanan Pendidikan</h3>
-<button type="button" id="btnToggleQuickMenuExpand" onclick="toggleQuickMenuExpand()" class="hidden text-[11px] font-bold text-[#5B21B6] dark:text-purple-300 py-1 px-2 rounded-lg">Lihat Semua <i class="fa-solid fa-chevron-down text-[10px] ml-0.5"></i></button>
+<h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Menu Cepat</h3>
+<button type="button" id="btnToggleQuickMenuExpand" onclick="toggleQuickMenuExpand()" class="hidden text-[11px] font-bold text-indigo-600 dark:text-emerald-300 py-1 px-2 rounded-lg">Lihat Semua <i class="fa-solid fa-chevron-down text-[10px] ml-0.5"></i></button>
 </div>
-<div id="pusakaCategoryBar" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-<button type="button" data-pcat="semua" onclick="switchPusakaServiceCat('semua')" class="pusaka-cat-pill is-active min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0">Semua</button>
-<button type="button" data-pcat="pendidikan" onclick="switchPusakaServiceCat('pendidikan')" class="pusaka-cat-pill min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0">Pendidikan</button>
-<button type="button" data-pcat="kehadiran" onclick="switchPusakaServiceCat('kehadiran')" class="pusaka-cat-pill min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0">Kehadiran</button>
-<button type="button" data-pcat="monitoring" onclick="switchPusakaServiceCat('monitoring')" class="pusaka-cat-pill min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0">Monitoring</button>
-<button type="button" data-pcat="administrasi" onclick="switchPusakaServiceCat('administrasi')" class="pusaka-cat-pill min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0">Administrasi</button>
-</div>
-<div id="quickMenuGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5"></div>
-</div>
-
-
-<!-- RINGKASAN STATISTIK & STATUS PERAN (RINGKAS) -->
-<div class="space-y-2">
-<h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Ringkasan Kondisi</h3>
-<div id="roleBentoRoot" class="space-y-3"></div>
+<div id="quickMenuGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3"></div>
 </div>
 
 
 <div>
 <div class="flex justify-between items-center mb-2 gap-2">
 <div class="flex items-center gap-2 min-w-0">
-<h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">Informasi &amp; Kegiatan Terbaru</h3>
-<button id="btnSemuaPengumuman" type="button" onclick="openAllPengumumanSheet()" class="hidden text-[11px] font-bold text-[#5B21B6] dark:text-purple-300 hover:underline shrink-0 py-0.5 px-1.5 rounded-md">Lihat Semua</button>
+<h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">Informasi &amp; Pengumuman Terbaru</h3>
+<button id="btnSemuaPengumuman" type="button" onclick="openAllPengumumanSheet()" class="hidden text-[11px] font-bold text-indigo-600 dark:text-emerald-300 hover:underline shrink-0 py-0.5 px-1.5 rounded-md">Lihat Semua</button>
 </div>
-<button id="btnTambahPengumuman" onclick="openModal('pengumumanModal')" class="hidden text-xs bg-[#EDE9FE] dark:bg-[#2E1065] text-[#5B21B6] dark:text-purple-200 font-bold px-3 py-1.5 rounded-lg shrink-0">+ Info</button>
+<button id="btnTambahPengumuman" onclick="openModal('pengumumanModal')" class="hidden text-xs bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold px-3 py-1.5 rounded-xl shrink-0">+ Info</button>
 </div>
 <div id="pengumumanList" class="space-y-2"></div>
 </div>
@@ -2385,10 +2332,10 @@ body { background: #ffffff !important; color: #000000 !important; }
 <div>
 <div class="flex justify-between items-center mb-2 gap-2">
 <div class="flex items-center gap-2 min-w-0">
-<h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">Galeri Kegiatan Santri</h3>
-<span id="galeriCountPill" class="px-2 py-0.5 rounded-lg bg-[#EDE9FE] dark:bg-[#2E1065] text-[#5B21B6] dark:text-purple-200 text-[10px] font-bold shrink-0">0 Foto</span>
+<h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">Galeri Kegiatan Santri</h3>
+<span id="galeriCountPill" class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold shrink-0">0 Foto</span>
 </div>
-<button onclick="openModal('galeriModal')" class="text-xs bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors shrink-0">
+<button onclick="openModal('galeriModal')" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors shrink-0">
 <i class="fa-solid fa-camera text-[11px]"></i>
 <span>Unggah</span>
 </button>
@@ -2494,7 +2441,7 @@ body { background: #ffffff !important; color: #000000 !important; }
 <h3 class="font-bold text-sm">Daftar Santri Wajib Belajar</h3>
 <div class="flex items-center gap-1.5">
 <button type="button" onclick="window.AlRifaieAttendance && window.AlRifaieAttendance.openIzinAlpaModal('wb')" class="px-2.5 py-2 min-h-[40px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl whitespace-nowrap inline-flex items-center gap-1"><i class="fa-solid fa-list-check"></i><span>Isi Sisa</span></button>
-<button id="btnSubmitWb" onclick="submitAbsensiAction('wb', this)" class="px-3.5 py-2 min-h-[40px] bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span></button>
+<button id="btnSubmitWb" onclick="submitAbsensiAction('wb', this)" class="px-3.5 py-2 min-h-[40px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span></button>
 </div>
 </div>
 <div class="overflow-x-auto"><table class="w-full text-left text-xs"><tbody id="wbTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"><tr><td colspan="2" class="p-6 text-center text-slate-400">Silakan pilih kamar terlebih dahulu.</td></tr></tbody></table></div>
@@ -2531,7 +2478,7 @@ body { background: #ffffff !important; color: #000000 !important; }
 <h3 class="font-bold text-sm">Daftar Santri Takhassus</h3>
 <div class="flex items-center gap-1.5">
 <button type="button" onclick="window.AlRifaieAttendance && window.AlRifaieAttendance.openIzinAlpaModal('takhassus')" class="px-2.5 py-2 min-h-[40px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl whitespace-nowrap inline-flex items-center gap-1"><i class="fa-solid fa-list-check"></i><span>Isi Sisa</span></button>
-<button id="btnSubmitTakh" onclick="submitAbsensiAction('takhassus', this)" class="px-3.5 py-2 min-h-[40px] bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span></button>
+<button id="btnSubmitTakh" onclick="submitAbsensiAction('takhassus', this)" class="px-3.5 py-2 min-h-[40px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span></button>
 </div>
 </div>
 <div class="overflow-x-auto"><table class="w-full text-left text-xs"><tbody id="takhassusTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"><tr><td colspan="2" class="p-6 text-center text-slate-400">Silakan pilih kelas &amp; qismu terlebih dahulu.</td></tr></tbody></table></div>
@@ -2567,7 +2514,7 @@ body { background: #ffffff !important; color: #000000 !important; }
 <h3 class="font-bold text-sm">Daftar Musyrif</h3>
 <div class="flex items-center gap-1.5">
 <button type="button" onclick="window.AlRifaieAttendance && window.AlRifaieAttendance.openIzinAlpaModal('musyrif')" class="px-2.5 py-2 min-h-[40px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl whitespace-nowrap inline-flex items-center gap-1"><i class="fa-solid fa-list-check"></i><span>Isi Sisa</span></button>
-<button id="btnSubmitMus" onclick="submitAbsensiAction('musyrif', this)" class="px-3.5 py-2 min-h-[40px] bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span></button>
+<button id="btnSubmitMus" onclick="submitAbsensiAction('musyrif', this)" class="px-3.5 py-2 min-h-[40px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span></button>
 </div>
 </div>
 <div class="overflow-x-auto"><table class="w-full text-left text-xs"><tbody id="musyrifTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"><tr><td colspan="2" class="p-6 text-center text-slate-400">Memuat daftar musyrif...</td></tr></tbody></table></div>
@@ -2603,7 +2550,7 @@ body { background: #ffffff !important; color: #000000 !important; }
 <h3 class="font-bold text-sm">Daftar Pengajar</h3>
 <div class="flex items-center gap-1.5">
 <button type="button" onclick="window.AlRifaieAttendance && window.AlRifaieAttendance.openIzinAlpaModal('pengajar')" class="px-2.5 py-2 min-h-[40px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl whitespace-nowrap inline-flex items-center gap-1"><i class="fa-solid fa-list-check"></i><span>Isi Sisa</span></button>
-<button id="btnSubmitPen" onclick="submitAbsensiAction('pengajar', this)" class="px-3.5 py-2 min-h-[40px] bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span></button>
+<button id="btnSubmitPen" onclick="submitAbsensiAction('pengajar', this)" class="px-3.5 py-2 min-h-[40px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span></button>
 </div>
 </div>
 <div class="overflow-x-auto"><table class="w-full text-left text-xs"><tbody id="pengajarTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"><tr><td colspan="2" class="p-6 text-center text-slate-400">Memuat daftar pengajar...</td></tr></tbody></table></div>
@@ -3416,11 +3363,11 @@ body { background: #ffffff !important; color: #000000 !important; }
 <!-- STICKY THUMB-ZONE ACTION DOCK UNTUK TAB ABSENSI (QR / QRIS / NFC + KIRIM TERPUSAT) -->
 <div id="attendanceThumbDock" class="no-print" aria-label="Aksi Cepat Absensi">
 <div class="grid grid-cols-2 gap-2">
-<button type="button" id="thumbDockScanBtn" onclick="triggerThumbDockScan()" class="min-h-[46px] px-3 py-2.5 rounded-xl bg-[#3B0764] hover:bg-[#4C1D95] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
+<button type="button" id="thumbDockScanBtn" onclick="triggerThumbDockScan()" class="min-h-[46px] px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
 <i class="fa-solid fa-qrcode text-sm"></i>
 <span id="thumbDockScanLabel">Scan QR / QRIS</span>
 </button>
-<button type="button" id="thumbDockManualBtn" onclick="triggerThumbDockManual()" class="min-h-[46px] px-3 py-2.5 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
+<button type="button" id="thumbDockManualBtn" onclick="triggerThumbDockManual()" class="min-h-[46px] px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
 <i class="fa-solid fa-paper-plane text-sm"></i>
 <span id="thumbDockManualLabel">Kirim Absensi</span>
 </button>
@@ -5702,77 +5649,30 @@ console.warn('Tidak dapat membaca sesi lokal:', e);
 return null;
 }
 
-window.__pusakaServiceCat = 'semua';
-
-const PUSAKA_PROGRAMS_INFO = {
-  lalaran: { title: 'Lalaran Nadhom', desc: 'Program hafalan dan murajaah nadhom santri secara terjadwal dan terpantau.', schedule: 'Sesuai jadwal asrama & madrasah', targetTab: 'wb' },
-  khitobah: { title: 'Khitobah', desc: 'Latihan pidato, retorika dakwah, dan kepercayaan diri santri dalam tiga bahasa.', schedule: 'Mingguan (malam kegiatan)', targetTab: 'wb' },
-  ngajisunnah: { title: 'Ngaji Sunnah', desc: 'Kajian kitab sunnah dan pembinaan adab santri di bawah bimbingan asatidz.', schedule: 'Rutin sesuai jadwal departemen', targetTab: 'takhassus' },
-  bilingual: { title: 'Bilingual', desc: 'Penguatan percakapan Bahasa Arab dan Bahasa Inggris untuk lingkungan pesantren.', schedule: 'Program harian & pekanan', targetTab: 'takhassus' },
-  sinaah: { title: "Sina'ah Al-Mutafaqqih", desc: 'Pengembangan penalaran ilmiah, bahtsul masail, dan keterampilan santri.', schedule: 'Terjadwal per firqoh/kelompok', targetTab: 'takhassus' },
-  lainnya: { title: 'Kegiatan Lainnya', desc: 'Agenda pendidikan tambahan, lomba akademik, dan kegiatan insidental pesantren.', schedule: 'Lihat pengumuman terbaru', targetTab: 'rekap' }
-};
-
-function openProgramDetailSheet(key) {
-  const info = PUSAKA_PROGRAMS_INFO[key];
-  if (!info) return;
-  const canOpenTab = info.targetTab && typeof hasPerm === 'function' ? hasPerm(info.targetTab) : false;
-  const bodyHtml = `<div class="space-y-3 text-xs">
-    <div class="p-3.5 rounded-xl bg-[#F5F3FF] dark:bg-[#2E1065]/60 border border-[#DDD6FE] dark:border-purple-800/60">
-      <div class="font-bold text-[#3B0764] dark:text-purple-200 mb-1">Deskripsi Program</div>
-      <p class="text-slate-700 dark:text-slate-200 leading-relaxed">${info.desc}</p>
-    </div>
-    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5">
-      <i class="fa-solid fa-calendar-week text-[#5B21B6] dark:text-purple-300"></i>
-      <div>
-        <div class="text-[10px] font-bold uppercase text-slate-500">Pelaksanaan</div>
-        <div class="font-semibold text-slate-800 dark:text-slate-100">${info.schedule}</div>
-      </div>
-    </div>
-    ${canOpenTab ? `<button type="button" onclick="window.AlRifaieSmart && window.AlRifaieSmart.closeBottomSheet(); switchTab('${info.targetTab}')" class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs inline-flex items-center justify-center gap-2"><i class="fa-solid fa-arrow-right-to-bracket"></i><span>Buka Absensi / Rekap Terkait</span></button>` : ''}
-  </div>`;
-  if (window.AlRifaieSmart && typeof window.AlRifaieSmart.openBottomSheet === 'function') {
-    window.AlRifaieSmart.openBottomSheet(info.title, 'Program Pendidikan & Kegiatan', bodyHtml, `<button type="button" onclick="window.AlRifaieSmart.closeBottomSheet()" class="w-full min-h-[42px] py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">Tutup</button>`);
-  } else if (window.AppNotify) {
-    window.AppNotify.info(info.title, info.desc);
-  }
-}
-
-function switchPusakaServiceCat(cat) {
-  window.__pusakaServiceCat = cat || 'semua';
-  document.querySelectorAll('#pusakaCategoryBar .pusaka-cat-pill').forEach(b => {
-    b.classList.toggle('is-active', b.dataset.pcat === window.__pusakaServiceCat);
-  });
-  window.__quickMenuExpanded = true;
-  renderQuickMenuGrid();
-}
-
 function renderQuickMenuGrid() {
 const grid = document.getElementById('quickMenuGrid');
 const toggleBtn = document.getElementById('btnToggleQuickMenuExpand');
 if (!grid) return;
 const allCards = Array.isArray(window.__quickMenuAllCards) ? window.__quickMenuAllCards : [];
-const activeCat = window.__pusakaServiceCat || 'semua';
-const filteredCards = activeCat === 'semua' ? allCards : allCards.filter(c => c.cat === activeCat);
 const isDesktop = window.innerWidth >= 768;
-const maxDefault = isDesktop ? 12 : 8;
-const expanded = Boolean(window.__quickMenuExpanded) || isDesktop || activeCat !== 'semua' || filteredCards.length <= maxDefault;
-const visible = expanded ? filteredCards : filteredCards.slice(0, maxDefault);
+const maxDefault = isDesktop ? 12 : 9;
+const expanded = Boolean(window.__quickMenuExpanded) || isDesktop || allCards.length <= maxDefault;
+const visible = expanded ? allCards : allCards.slice(0, maxDefault);
 
 grid.innerHTML = visible.map(q => {
 const clickAttr = q.action ? q.action : `switchTab('${q.tab}')`;
-return `<button type="button" onclick="${clickAttr}" class="pusaka-service-tile p-3 min-h-[88px] flex flex-col items-center justify-center gap-2 active:scale-[0.97] text-center">
-<div class="w-11 h-11 rounded-xl ${q.bg} flex items-center justify-center text-base shrink-0"><i class="fa-solid ${q.icon}"></i></div>
-<span class="text-[11px] font-semibold text-slate-800 dark:text-slate-100 leading-tight line-clamp-2">${q.label}</span>
+return `<button type="button" onclick="${clickAttr}" class="clean-tile p-3 sm:p-3.5 min-h-[92px] flex flex-col items-center justify-center gap-2 active:scale-[0.97] text-center">
+<div class="w-11 h-11 rounded-2xl ${q.bg} flex items-center justify-center text-base shrink-0 shadow-sm"><i class="fa-solid ${q.icon}"></i></div>
+<span class="text-[11px] font-bold text-slate-700 dark:text-slate-100 leading-tight line-clamp-2">${q.label}</span>
 </button>`;
 }).join('');
 
 if (toggleBtn) {
-if (!isDesktop && activeCat === 'semua' && filteredCards.length > maxDefault) {
+if (!isDesktop && allCards.length > maxDefault) {
 toggleBtn.classList.remove('hidden');
 toggleBtn.innerHTML = expanded
 ? 'Ringkas <i class="fa-solid fa-chevron-up text-[10px] ml-0.5"></i>'
-: `Lihat Semua (${filteredCards.length}) <i class="fa-solid fa-chevron-down text-[10px] ml-0.5"></i>`;
+: `Lihat Semua (${allCards.length}) <i class="fa-solid fa-chevron-down text-[10px] ml-0.5"></i>`;
 } else {
 toggleBtn.classList.add('hidden');
 }
@@ -5786,8 +5686,6 @@ renderQuickMenuGrid();
 
 window.renderQuickMenuGrid = renderQuickMenuGrid;
 window.toggleQuickMenuExpand = toggleQuickMenuExpand;
-window.switchPusakaServiceCat = switchPusakaServiceCat;
-window.openProgramDetailSheet = openProgramDetailSheet;
 
 
 function activateSessionUI(res, isAutoRestore = false) {
@@ -5827,10 +5725,6 @@ try { window.AndroidBridge.syncLastSeenContentIds('', '', String(res.role || '')
 const btnPengumuman = document.getElementById('btnTambahPengumuman');
 if (btnPengumuman) btnPengumuman.classList.toggle('hidden', session.role !== 'admin');
 renderPengumuman(pengumumanCache);
-if (Array.isArray(pengumumanCache) && pengumumanCache.length > 0) {
-  const headline = String(pengumumanCache[0].isi || '').trim();
-  if (headline) setTextSafe('pusakaBannerHeadline', headline);
-}
 
 
 populateSessionDropdowns();
@@ -5843,44 +5737,28 @@ window.fetchMissingAttendanceFast(tNow, tNow.slice(0, 7), { silent: true }).catc
 
 
 const quickItems = [
-// B. Pendidikan & Kegiatan
-{ perm:'wb', cat:'pendidikan', tab:'wb', icon:'fa-book-open', bg:'bg-[#EDE9FE] text-[#5B21B6] dark:bg-[#2E1065] dark:text-purple-200', label:'Wajib Belajar' },
-{ perm:'takhassus', cat:'pendidikan', tab:'takhassus', icon:'fa-graduation-cap', bg:'bg-[#EDE9FE] text-[#5B21B6] dark:bg-[#2E1065] dark:text-purple-200', label:'Takhassus' },
-{ cat:'pendidikan', action:"openProgramDetailSheet('lalaran')", icon:'fa-scroll', bg:'bg-[#F5F3FF] text-[#4C1D95] dark:bg-[#271C3F] dark:text-purple-200', label:'Lalaran Nadhom' },
-{ cat:'pendidikan', action:"openProgramDetailSheet('khitobah')", icon:'fa-microphone-lines', bg:'bg-[#F5F3FF] text-[#4C1D95] dark:bg-[#271C3F] dark:text-purple-200', label:'Khitobah' },
-{ cat:'pendidikan', action:"openProgramDetailSheet('ngajisunnah')", icon:'fa-book-quran', bg:'bg-[#F5F3FF] text-[#4C1D95] dark:bg-[#271C3F] dark:text-purple-200', label:'Ngaji Sunnah' },
-{ cat:'pendidikan', action:"openProgramDetailSheet('bilingual')", icon:'fa-language', bg:'bg-[#F5F3FF] text-[#4C1D95] dark:bg-[#271C3F] dark:text-purple-200', label:'Bilingual' },
-{ cat:'pendidikan', action:"openProgramDetailSheet('sinaah')", icon:'fa-lightbulb', bg:'bg-[#F5F3FF] text-[#4C1D95] dark:bg-[#271C3F] dark:text-purple-200', label:"Sina'ah" },
-{ cat:'pendidikan', action:"openProgramDetailSheet('lainnya')", icon:'fa-layer-group', bg:'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200', label:'Kegiatan Lain' },
-// C. Administrasi Kehadiran
-{ perm:'wb', cat:'kehadiran', tab:'wb', icon:'fa-user-check', bg:'bg-[#EDE9FE] text-[#5B21B6] dark:bg-[#2E1065] dark:text-purple-200', label:'Absen Santri WB' },
-{ perm:'takhassus', cat:'kehadiran', tab:'takhassus', icon:'fa-clipboard-user', bg:'bg-[#EDE9FE] text-[#5B21B6] dark:bg-[#2E1065] dark:text-purple-200', label:'Absen Takhassus' },
-{ perm:'musyrif', cat:'kehadiran', tab:'musyrif', icon:'fa-user-tie', bg:'bg-purple-50 text-[#4C1D95] dark:bg-[#271C3F] dark:text-purple-200', label:'Absen Musyrif' },
-{ perm:'pengajar', cat:'kehadiran', tab:'pengajar', icon:'fa-chalkboard-user', bg:'bg-purple-50 text-[#4C1D95] dark:bg-[#271C3F] dark:text-purple-200', label:'Absen Pengajar' },
-{ perm:'izin', cat:'kehadiran', tab:'izin', icon:'fa-file-circle-check', bg:'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300', label:'Izin Digital' },
-// D. Monitoring & Evaluasi
-{ perm:'rekap', cat:'monitoring', tab:'rekap', icon:'fa-chart-column', bg:'bg-[#EDE9FE] text-[#5B21B6] dark:bg-[#2E1065] dark:text-purple-200', label:'Statistik & Rekap' },
-{ perm:'tunggakan', cat:'monitoring', tab:'tunggakan', icon:'fa-list-check', bg:'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300', label:'Tunggakan' },
-// E. Administrasi
-{ perm:'simpanan', cat:'administrasi', tab:'simpanan', icon:'fa-piggy-bank', bg:'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300', label:'Dana Simpanan' },
-{ perm:'operasional', cat:'administrasi', tab:'operasional', icon:'fa-wallet', bg:'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200', label:'Operasional' },
-{ perm:'surat', cat:'administrasi', tab:'surat', icon:'fa-envelope-open-text', bg:'bg-[#EDE9FE] text-[#5B21B6] dark:bg-[#2E1065] dark:text-purple-200', label:'Arsip Surat' },
-{ perm:'database', cat:'administrasi', tab:'database', icon:'fa-database', bg:'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200', label:'Database' },
-{ perm:'admin', cat:'administrasi', action:"switchTab('admin'); setTimeout(() => window.AlRifaieAdminSettings && window.AlRifaieAdminSettings.switchAdminCategory('offline'), 120);", icon:'fa-cloud-arrow-up', bg:'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300', label:'Antrean Offline' },
-{ perm:'admin', cat:'administrasi', tab:'admin', icon:'fa-users-gear', bg:'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200', label:'Setelan & User' }
+{ perm:'wb', tab:'wb', icon:'fa-book-open', bg:'bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-300', label:'Absen WB' },
+{ perm:'takhassus', tab:'takhassus', icon:'fa-graduation-cap', bg:'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-300', label:'Takhassus' },
+{ perm:'musyrif', tab:'musyrif', icon:'fa-user-tie', bg:'bg-sky-50 text-sky-600 dark:bg-sky-950/70 dark:text-sky-300', label:'Musyrif' },
+{ perm:'pengajar', tab:'pengajar', icon:'fa-chalkboard-user', bg:'bg-teal-50 text-teal-600 dark:bg-teal-950/70 dark:text-teal-300', label:'Pengajar' },
+{ perm:'izin', tab:'izin', icon:'fa-file-circle-check', bg:'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-300', label:'Izin Digital' },
+{ perm:'rekap', tab:'rekap', icon:'fa-chart-column', bg:'bg-violet-50 text-violet-600 dark:bg-violet-950/70 dark:text-violet-300', label:'Statistik' },
+{ perm:'tunggakan', tab:'tunggakan', icon:'fa-list-check', bg:'bg-amber-50 text-amber-600 dark:bg-amber-950/70 dark:text-amber-300', label:'Tunggakan' },
+{ perm:'simpanan', tab:'simpanan', icon:'fa-piggy-bank', bg:'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-300', label:'Simpanan' },
+{ perm:'operasional', tab:'operasional', icon:'fa-wallet', bg:'bg-cyan-50 text-cyan-600 dark:bg-cyan-950/70 dark:text-cyan-300', label:'Operasional' },
+{ perm:'surat', tab:'surat', icon:'fa-envelope-open-text', bg:'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-300', label:'Arsip Surat' },
+{ perm:'database', tab:'database', icon:'fa-database', bg:'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200', label:'Database' },
+{ perm:'admin', action:"switchTab('admin'); setTimeout(() => window.AlRifaieAdminSettings && window.AlRifaieAdminSettings.switchAdminCategory('offline'), 120);", icon:'fa-cloud-arrow-up', bg:'bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300', label:'Antrean Offline' },
+{ perm:'admin', tab:'admin', icon:'fa-users-gear', bg:'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200', label:'Setelan' }
 ];
 window.__quickMenuAllCards = [];
 quickItems.forEach(q => {
 if (!q.perm || hasPerm(q.perm)) window.__quickMenuAllCards.push(q);
 });
 if (res.role !== 'admin') {
-window.__quickMenuAllCards.push({ cat:'administrasi', action: "openModal('saranModal')", icon:'fa-comment-dots', bg:'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300', label:'Kotak Saran' });
+window.__quickMenuAllCards.push({ action: "openModal('saranModal')", icon:'fa-comment-dots', bg:'bg-rose-50 text-rose-600 dark:bg-rose-950/70 dark:text-rose-300', label:'Kotak Saran' });
 }
 window.__quickMenuExpanded = false;
-window.__pusakaServiceCat = 'semua';
-document.querySelectorAll('#pusakaCategoryBar .pusaka-cat-pill').forEach(b => {
-  b.classList.toggle('is-active', b.dataset.pcat === 'semua');
-});
 renderQuickMenuGrid();
 
 

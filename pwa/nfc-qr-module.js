@@ -889,13 +889,13 @@
     const unverifiedCount = Math.max(0, total - filledCount);
     if (total === 0) {
       lbl.innerText = 'Kirim Absensi';
-      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform';
+      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform';
     } else if (unverifiedCount === 0) {
       lbl.innerText = 'Kirim (' + total + '/' + total + ')';
-      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform';
+      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform';
     } else {
       lbl.innerText = 'Kirim (' + filledCount + '/' + total + ')';
-      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform';
+      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform';
     }
   }
 
@@ -913,17 +913,17 @@
     const unverifiedCount = Math.max(0, total - filledCount);
 
     if (counterEl) {
-      counterEl.innerHTML = `<span class="font-bold text-[#5B21B6] dark:text-purple-300">${filledCount}/${total} Terisi</span> • <span class="font-semibold text-emerald-700 dark:text-emerald-400">${hadirCount} Hadir</span>`;
+      counterEl.innerHTML = `<span class="font-bold text-indigo-700 dark:text-indigo-300">${filledCount}/${total} Terisi</span> • <span class="font-semibold text-emerald-700 dark:text-emerald-400">${hadirCount} Hadir</span>`;
     }
     if (btn) {
       if (total === 0) {
-        btn.className = 'px-3.5 py-2 min-h-[40px] bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5';
+        btn.className = 'px-3.5 py-2 min-h-[40px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5';
         btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span>';
       } else if (unverifiedCount === 0) {
-        btn.className = 'px-3.5 py-2 min-h-[40px] bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm';
+        btn.className = 'px-3.5 py-2 min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm';
         btn.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Kirim (' + total + '/' + total + ')</span>';
       } else {
-        btn.className = 'px-3.5 py-2 min-h-[40px] bg-[#5B21B6] hover:bg-[#4C1D95] active:scale-95 text-white font-bold text-xs rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm';
+        btn.className = 'px-3.5 py-2 min-h-[40px] bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm';
         btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Kirim (' + filledCount + '/' + total + ')</span>';
       }
     }

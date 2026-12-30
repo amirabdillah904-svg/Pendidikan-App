@@ -1,9 +1,9 @@
 {
   "appVersion": "1.0.0",
-  "webVersion": "2026.12.30.2",
-  "buildNumber": 33,
+  "webVersion": "2026.12.30.3",
+  "buildNumber": 34,
   "releaseDate": "2026-12-30",
-  "changelog": "Desain ulang institusional Royal Purple, validasi absensi terpusat sekali tekan & QRIS, anti-duplikat offline, serta laporan sinkronisasi lintas user untuk Admin.",
+  "changelog": "Tampilan dikembalikan ke tema Indigo-Emerald sebelumnya dengan fitur antrean data mangkrak, anti-duplikat offline, auto-upload latar belakang, dan notifikasi lintas user untuk Admin tetap aktif.",
   "githubRepoUrl": "",
   "githubReleaseUrl": "",
   "apkDownloadUrl": "",

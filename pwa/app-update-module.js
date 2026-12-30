@@ -17,8 +17,8 @@
 
   const LOCAL_META = {
     appVersion: '1.0.0',
-    webVersion: '2026.12.30.2',
-    buildNumber: 33
+    webVersion: '2026.12.30.3',
+    buildNumber: 34
   };
 
   const CFG_KEY = 'alrifaie_update_config_v1';

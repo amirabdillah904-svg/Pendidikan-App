@@ -2412,11 +2412,11 @@
 
       root.innerHTML = `<div class="space-y-3">
         <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
-          <button type="button" onclick="window.AlRifaieSmart.startQuickScanForStaff('${actType}', '${safeTargetAttr}')" class="bento-card p-3.5 text-left bg-[#5B21B6] hover:bg-[#4C1D95] text-white border-[#3B0764] transition-colors flex items-center justify-between gap-2.5 min-h-[84px]">
+          <button type="button" onclick="window.AlRifaieSmart.startQuickScanForStaff('${actType}', '${safeTargetAttr}')" class="bento-card p-3.5 text-left bg-gradient-to-br from-indigo-600 via-indigo-700 to-emerald-600 hover:brightness-105 text-white border-indigo-500/30 transition-all flex items-center justify-between gap-2.5 min-h-[84px]">
             <div class="min-w-0">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-purple-200">Aksi Cepat</div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-100">Aksi Cepat</div>
               <div class="text-sm font-bold leading-tight mt-0.5">Absen &amp; Scan</div>
-              <div class="text-[11px] text-purple-100 truncate mt-0.5">${escHtml(assign.label)}</div>
+              <div class="text-[11px] text-emerald-100 truncate mt-0.5">${escHtml(assign.label)}</div>
             </div>
             <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-lg shrink-0">
               <i class="fa-solid fa-qrcode"></i>
@@ -2426,9 +2426,9 @@
           <div class="bento-card p-3.5 flex flex-col justify-between gap-1.5 min-h-[84px] ${deadlineCardCls}">
             <div class="flex items-center justify-between gap-1.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">Batas ${escHtml(dlInfo.time || '-')} WIB</span>
-              ${showStaffIzinCard ? `<button type="button" onclick="window.AlRifaieSmart.openIzinFormSheet()" class="min-h-[28px] px-2.5 py-1 rounded-lg bg-[#EDE9FE] dark:bg-[#2E1065] text-[#5B21B6] dark:text-purple-200 text-[10.5px] font-bold shrink-0">Izin</button>` : `<i class="fa-solid fa-stopwatch text-sm text-[#5B21B6]"></i>`}
+              ${showStaffIzinCard ? `<button type="button" onclick="window.AlRifaieSmart.openIzinFormSheet()" class="min-h-[28px] px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-[10.5px] font-bold shrink-0">Izin</button>` : `<i class="fa-solid fa-stopwatch text-sm text-indigo-600 dark:text-indigo-400"></i>`}
             </div>
-            <div id="bentoDeadlineCountdownText" class="text-sm font-bold truncate ${dlInfo.urgent ? 'text-amber-700 dark:text-amber-300' : (dlInfo.passed ? 'text-red-600 dark:text-red-400' : 'text-[#5B21B6] dark:text-purple-300')}">${escHtml(dlInfo.text)}</div>
+            <div id="bentoDeadlineCountdownText" class="text-sm font-bold truncate ${dlInfo.urgent ? 'text-amber-700 dark:text-amber-300' : (dlInfo.passed ? 'text-red-600 dark:text-red-400' : 'text-indigo-700 dark:text-emerald-300')}">${escHtml(dlInfo.text)}</div>
             <div class="text-[11px] text-slate-500 truncate">${actType === 'wb' ? 'Wajib Belajar' : 'Takhassus'}</div>
           </div>
         </div>

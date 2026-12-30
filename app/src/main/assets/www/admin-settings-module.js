@@ -1377,7 +1377,7 @@
             ${errHtml}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="window.AlRifaieAdminSettings.retrySingleOffline('${safeId}')" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-[11px] font-bold inline-flex items-center gap-1" title="Unggah Manual"><i class="fa-solid fa-cloud-arrow-up"></i><span>Unggah</span></button>
+            <button type="button" onclick="window.AlRifaieAdminSettings.retrySingleOffline('${safeId}')" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold inline-flex items-center gap-1" title="Unggah Manual"><i class="fa-solid fa-cloud-arrow-up"></i><span>Unggah</span></button>
             <button type="button" onclick="window.AlRifaieAdminSettings.deleteOfflineItem('${safeId}')" class="min-w-[38px] min-h-[38px] rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 hover:bg-red-100 inline-flex items-center justify-center" title="Hapus Antrean"><i class="fa-solid fa-trash text-[11px]"></i></button>
           </div>
         </div>`;
