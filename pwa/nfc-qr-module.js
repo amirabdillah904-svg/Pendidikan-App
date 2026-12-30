@@ -885,16 +885,17 @@
     if (!tbody || !lbl || !btn) return;
     const rows = Array.from(tbody.querySelectorAll('tr[data-nama]'));
     const total = rows.length;
-    const unverifiedCount = rows.filter(r => r.dataset.verified !== '1').length;
+    const filledCount = rows.filter(r => r.dataset.verified === '1').length;
+    const unverifiedCount = Math.max(0, total - filledCount);
     if (total === 0) {
-      lbl.innerText = 'Absen Manual';
-      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 shadow-md active:scale-95 transition-transform';
+      lbl.innerText = 'Kirim Absensi';
+      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform';
     } else if (unverifiedCount === 0) {
-      lbl.innerText = 'Semua Terabsen';
-      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 shadow-md active:scale-95 transition-transform';
+      lbl.innerText = 'Kirim (' + total + '/' + total + ')';
+      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform';
     } else {
-      lbl.innerText = 'Absen Manual (' + unverifiedCount + ')';
-      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 shadow-md active:scale-95 transition-transform';
+      lbl.innerText = 'Kirim (' + filledCount + '/' + total + ')';
+      btn.className = 'min-h-[46px] px-3 py-2.5 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform';
     }
   }
 
@@ -908,24 +909,142 @@
     const rows = Array.from(tbody.querySelectorAll('tr[data-nama]'));
     const total = rows.length;
     const hadirCount = rows.filter(r => r.dataset.status === 'Hadir').length;
-    const unverifiedCount = rows.filter(r => r.dataset.verified !== '1').length;
+    const filledCount = rows.filter(r => r.dataset.verified === '1').length;
+    const unverifiedCount = Math.max(0, total - filledCount);
 
     if (counterEl) {
-      counterEl.innerHTML = `<span class="font-extrabold text-emerald-600 dark:text-emerald-400">${hadirCount}</span> / ${total} Hadir`;
+      counterEl.innerHTML = `<span class="font-bold text-[#5B21B6] dark:text-purple-300">${filledCount}/${total} Terisi</span> • <span class="font-semibold text-emerald-700 dark:text-emerald-400">${hadirCount} Hadir</span>`;
     }
     if (btn) {
       if (total === 0) {
-        btn.className = 'px-3.5 py-2 min-h-[40px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5';
-        btn.innerHTML = '<i class="fa-solid fa-hand-pointer"></i><span>Absen Manual / Sisa</span>';
+        btn.className = 'px-3.5 py-2 min-h-[40px] bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Kirim Absensi</span>';
       } else if (unverifiedCount === 0) {
-        btn.className = 'px-3.5 py-2 min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5';
-        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Semua Terabsen</span>';
+        btn.className = 'px-3.5 py-2 min-h-[40px] bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm';
+        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Kirim (' + total + '/' + total + ')</span>';
       } else {
-        btn.className = 'px-3.5 py-2 min-h-[40px] bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm';
-        btn.innerHTML = '<i class="fa-solid fa-hand-pointer"></i><span>Absen Manual (' + unverifiedCount + ')</span>';
+        btn.className = 'px-3.5 py-2 min-h-[40px] bg-[#5B21B6] hover:bg-[#4C1D95] active:scale-95 text-white font-bold text-xs rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm';
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Kirim (' + filledCount + '/' + total + ')</span>';
       }
     }
     syncThumbDock(type);
+  }
+
+  /**
+   * Centralized One-Tap Attendance Submit with strict completeness validation:
+   * - Requires target, session date, and 100% of listed members to be marked Hadir/Izin/Alpa.
+   * - Blocks submission and alerts "Pastikan semua terisi" if any row is still blank.
+   */
+  function submitCentralizedAttendance(type, btn) {
+    const target = getActiveTargetForType(type);
+    const tglSesi = getActiveDateForType(type);
+    if (!target || !tglSesi) {
+      if (global.AppNotify) global.AppNotify.warning('Pastikan semua terisi', 'Pilih kamar / kelas dan tanggal sesi terlebih dahulu.');
+      return;
+    }
+    const allRows = Array.from(document.querySelectorAll('#' + type + 'TableBody tr[data-nama]'));
+    if (!allRows.length) {
+      if (global.AppNotify) global.AppNotify.warning('Pastikan semua terisi', 'Daftar anggota masih kosong.');
+      return;
+    }
+
+    // Clear previous incomplete highlights
+    allRows.forEach(tr => tr.classList.remove('att-row-missing'));
+
+    const missingRows = allRows.filter(tr => {
+      const st = String(tr.dataset.status || '').trim();
+      return tr.dataset.verified !== '1' || !/^(Hadir|Izin|Alpa)$/i.test(st);
+    });
+
+    if (missingRows.length > 0) {
+      missingRows.forEach(tr => tr.classList.add('att-row-missing'));
+      try {
+        missingRows[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) {}
+      const sampleNames = missingRows.slice(0, 3).map(tr => tr.dataset.nama).filter(Boolean).join(', ');
+      const suffix = missingRows.length > 3 ? (' +' + (missingRows.length - 3) + ' lainnya') : '';
+      showScanBanner(type, 'warn', 'Pastikan semua terisi! ' + missingRows.length + ' nama belum dipilih: ' + sampleNames + suffix);
+      if (global.AppNotify) {
+        global.AppNotify.warning(
+          'Pastikan semua terisi',
+          missingRows.length + ' nama belum memiliki status Hadir / Izin / Alpa.' + (sampleNames ? ' (' + sampleNames + suffix + ')' : '')
+        );
+      }
+      return;
+    }
+
+    const waktu = getWibTimeStr();
+    const sess = global.session || { role: 'user', name: 'Petugas' };
+    const payloadItems = allRows.map(tr => {
+      const nama = String(tr.dataset.nama || '').trim();
+      const rec = getVerifiedRecord(tglSesi, type, target, nama) || {};
+      let pel = [];
+      try {
+        pel = Array.isArray(rec.pelanggaran) ? rec.pelanggaran : JSON.parse(tr.dataset.pelanggaran || '[]');
+      } catch (e) { pel = []; }
+      return {
+        nama: nama,
+        kehadiran: String(tr.dataset.status || rec.status || 'Hadir').trim(),
+        pelanggaran: (tr.dataset.status === 'Hadir' && Array.isArray(pel)) ? pel : [],
+        nfcCode: rec.nfcCode || tr.dataset.nfc || '',
+        qrCode: rec.qrCode || tr.dataset.qr || '',
+        metodeAbsen: rec.method || 'Manual',
+        waktuScan: rec.waktuScan || waktu,
+        autoScan: false
+      };
+    });
+
+    if (btn) btn.disabled = true;
+    if (global.AppNotify) global.AppNotify.loading('Mengirim absensi terpusat (' + payloadItems.length + ' nama)...');
+
+    global.google.script.run
+      .withSuccessHandler(res => {
+        if (btn) btn.disabled = false;
+        if (res && res.success === false) {
+          if (global.AppNotify) global.AppNotify.warning('Pastikan semua terisi', res.message || 'Periksa kembali kelengkapan data absensi.');
+          return;
+        }
+        payloadItems.forEach(it => {
+          setVerifiedRecord(tglSesi, type, target, it.nama, {
+            status: it.kehadiran,
+            method: it.metodeAbsen,
+            nfcCode: it.nfcCode,
+            qrCode: it.qrCode,
+            waktuScan: it.waktuScan,
+            pelanggaran: it.pelanggaran,
+            synced: !Boolean(res && res.offlineQueued)
+          });
+        });
+        if (typeof global.rekCache !== 'undefined') global.rekCache = {};
+        if (typeof global.missingCache !== 'undefined') global.missingCache = null;
+        if (typeof global.markTargetSubmittedInMissingCache === 'function') {
+          global.markTargetSubmittedInMissingCache(type, target, tglSesi);
+        }
+        loadMembersEnhanced(type);
+        if (global.AlRifaieSmart && typeof global.AlRifaieSmart.renderRoleBentoDashboard === 'function') {
+          global.AlRifaieSmart.renderRoleBentoDashboard();
+        }
+        if (global.AppNotify) {
+          if (res && res.offlineQueued) {
+            global.AppNotify.info('Tersimpan Offline', payloadItems.length + ' absensi disimpan di perangkat & otomatis terkirim saat online.');
+          } else {
+            global.AppNotify.success('Absensi Terkirim', 'Seluruh ' + payloadItems.length + ' data ' + target + ' berhasil tersimpan.');
+          }
+        }
+      })
+      .withFailureHandler(err => {
+        if (btn) btn.disabled = false;
+        if (global.AppNotify) global.AppNotify.info('Tersimpan Lokal', (err && err.message) || 'Akan diunggah otomatis saat koneksi kembali.');
+      })
+      .submitAbsensi({
+        type: type,
+        role: sess.role || 'user',
+        petugas: sess.name || 'Petugas',
+        target: target,
+        tglSesi: tglSesi,
+        isSingleScanUpdate: false,
+        items: payloadItems
+      });
   }
 
   function setManualAttendanceRow(type, nama, status) {
@@ -2210,8 +2329,56 @@
     scheduleNextQrFrame();
   }
 
+  function parseEmvTlvTag(str, wantedTag) {
+    let i = 0;
+    while (i + 4 <= str.length) {
+      const tag = str.slice(i, i + 2);
+      const len = parseInt(str.slice(i + 2, i + 4), 10);
+      if (isNaN(len) || len < 0 || i + 4 + len > str.length) break;
+      const val = str.slice(i + 4, i + 4 + len);
+      if (tag === wantedTag) return val;
+      i += 4 + len;
+    }
+    return '';
+  }
+
+  function parseQrOrQrisIdentifier(rawCode) {
+    const raw = String(rawCode || '').trim();
+    if (!raw) return '';
+    // 1. JSON QR payload
+    if (raw.startsWith('{') && raw.endsWith('}')) {
+      try {
+        const obj = JSON.parse(raw);
+        const pick = obj.qrCode || obj.qr || obj.nfcCode || obj.id || obj.kode || obj.nis || obj.nama || '';
+        if (pick) return String(pick).trim().toUpperCase();
+      } catch (e) {}
+    }
+    // 2. URL QR payload
+    if (/^https?:\/\//i.test(raw)) {
+      try {
+        const u = new URL(raw);
+        const qPick = u.searchParams.get('qr') || u.searchParams.get('code') || u.searchParams.get('id') || u.searchParams.get('nis') || '';
+        if (qPick) return String(qPick).trim().toUpperCase();
+      } catch (e) {}
+    }
+    // 3. EMV QRIS payload (starts with 000201)
+    if (raw.startsWith('000201') && raw.length > 20) {
+      const tag62 = parseEmvTlvTag(raw, '62');
+      if (tag62) {
+        const ref = parseEmvTlvTag(tag62, '05') || parseEmvTlvTag(tag62, '01') || parseEmvTlvTag(tag62, '08') || parseEmvTlvTag(tag62, '07');
+        if (ref) return String(ref).trim().toUpperCase();
+      }
+      const tag51 = parseEmvTlvTag(raw, '51');
+      if (tag51) {
+        const subId = parseEmvTlvTag(tag51, '02') || parseEmvTlvTag(tag51, '01');
+        if (subId) return String(subId).trim().toUpperCase();
+      }
+    }
+    return raw.toUpperCase();
+  }
+
   function onQrCodeDecoded(code) {
-    const clean = String(code || '').trim().toUpperCase();
+    const clean = parseQrOrQrisIdentifier(code);
     if (!clean) return;
 
     if (qrScanMode === 'bind_db') {
@@ -2223,7 +2390,8 @@
       return;
     }
 
-    handleSmartAttendanceScan(clean, 'QR', qrScanTargetType, '');
+    const isQris = String(code || '').trim().startsWith('000201');
+    handleSmartAttendanceScan(clean, isQris ? 'QRIS' : 'QR', qrScanTargetType, '');
   }
 
   function submitManualQrCode() {
@@ -2892,8 +3060,10 @@
     openBatchItemPelanggaran: openBatchItemPelanggaran,
     syncThumbDock: syncThumbDock,
     onPelanggaranUpdated: onPelanggaranUpdated,
-    submitRemainingAbsensi: function (type) {
-      openIzinAlpaModal(type);
+    submitCentralizedAttendance: submitCentralizedAttendance,
+    parseQrOrQrisIdentifier: parseQrOrQrisIdentifier,
+    submitRemainingAbsensi: function (type, btn) {
+      submitCentralizedAttendance(type, btn);
     },
     openIzinAlpaModal: openIzinAlpaModal,
     setIzinAlpaChoice: setIzinAlpaChoice,

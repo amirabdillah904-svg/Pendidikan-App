@@ -37,7 +37,7 @@ class BackgroundSyncAndNotifyWorker(
 
     var shouldRetrySync = false
 
-    // 1. Background auto-upload for stalled/pending offline queue
+    // 1. Background auto-upload for stalled/pending offline queue (works even when app is closed)
     val pendingBefore = repository.getAllPendingOperationsOnce()
     if (pendingBefore.isNotEmpty() && BackgroundSyncPrefs.isAutoUploadOfflineEnabled(ctx)) {
       val syncResult = runCatching { repository.syncAllPending() }.getOrNull()
@@ -48,23 +48,27 @@ class BackgroundSyncAndNotifyWorker(
           }
           syncResult.syncedCount > 0 && syncResult.failedCount > 0 -> {
             notifier.notifySyncPartial(syncResult.syncedCount, syncResult.failedCount)
+            repository.reportFailedQueueToServer(repository.getAllPendingOperationsOnce())
             shouldRetrySync = true
           }
           syncResult.failedCount > 0 -> {
+            repository.reportFailedQueueToServer(repository.getAllPendingOperationsOnce())
             shouldRetrySync = true
           }
         }
       } else {
+        repository.reportFailedQueueToServer(pendingBefore)
         shouldRetrySync = true
       }
     }
 
-    // 2. Background real-time notifications for new Pengumuman / Galeri / Kotak Saran + Deadline Reminder
+    // 2. Background real-time notifications for new Pengumuman / Galeri / Kotak Saran / Cross-user Offline Alerts
     if (BackgroundSyncPrefs.isBackgroundNotifEnabled(ctx)) {
       checkAttendanceDeadlineReminder(ctx, notifier)
       checkNewAnnouncementsAndGallery(ctx, repository, notifier)
       if (BackgroundSyncPrefs.getCurrentUserRole(ctx) == "admin") {
         checkNewSaranForAdmin(ctx, repository, notifier)
+        checkCrossUserOfflineAlertsForAdmin(ctx, repository, notifier)
       }
     }
 
@@ -204,6 +208,47 @@ class BackgroundSyncAndNotifyWorker(
           }
         }
       }
+    }
+  }
+
+  private suspend fun checkCrossUserOfflineAlertsForAdmin(
+    ctx: Context,
+    repository: OfflineSyncRepository,
+    notifier: SyncNotificationHelper,
+  ) {
+    val raw = repository.fetchGasReadOnce("getAdminOfflineQueueReport", JSONArray().put(40))
+    if (raw.isNullOrBlank() || !raw.startsWith("{")) return
+    runCatching {
+      val obj = JSONObject(raw)
+      if (!obj.optBoolean("success", false)) return@runCatching
+      val items = obj.optJSONArray("items") ?: return@runCatching
+      if (items.length() == 0) return@runCatching
+      val latest = items.optJSONObject(0) ?: return@runCatching
+      val status = latest.optString("status").uppercase()
+      val opId = latest.optString("clientOpId").trim()
+      val ts = latest.optString("timestamp").trim()
+      val alertKey = "${opId}|${status}|${ts}"
+      val prevKey = BackgroundSyncPrefs.getLastSeenOfflineAlertKey(ctx)
+      if (prevKey.isNotBlank() && prevKey != alertKey) {
+        val petugas = latest.optString("petugas").trim().ifBlank { "Pengguna" }
+        val summary = latest.optString("summary").trim().ifBlank { latest.optString("fnName") }
+        val failedTotal = obj.optInt("failedCount", 0)
+        when (status) {
+          "FAILED", "PENDING" -> {
+            val err = latest.optString("error").trim().take(80)
+            val detail = if (err.isNotBlank()) "$summary ($petugas) — $err" else "$summary ($petugas)"
+            val title = if (failedTotal > 1) "Antrean Offline Mangkrak ($failedTotal)" else "Data Offline Mangkrak • $petugas"
+            notifier.notifyRealtimeUpdate(title, detail)
+          }
+          "OK" -> {
+            notifier.notifyRealtimeUpdate(
+              "Data Offline Tersinkron • $petugas",
+              "$summary berhasil diunggah otomatis ke Google Sheet.",
+            )
+          }
+        }
+      }
+      BackgroundSyncPrefs.setLastSeenOfflineAlertKey(ctx, alertKey)
     }
   }
 

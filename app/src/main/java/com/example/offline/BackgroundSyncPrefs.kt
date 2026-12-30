@@ -16,6 +16,7 @@ object BackgroundSyncPrefs {
   private const val KEY_USER_ROLE = "current_user_role"
   private const val KEY_ATTENDANCE_DEADLINES_JSON = "attendance_deadlines_json"
   private const val KEY_LAST_DEADLINE_REMINDER = "last_deadline_reminder_key"
+  private const val KEY_LAST_OFFLINE_ALERT_KEY = "last_seen_offline_alert_key"
 
   private fun prefs(context: Context) =
     context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -82,5 +83,14 @@ object BackgroundSyncPrefs {
 
   fun setLastDeadlineReminderKey(context: Context, key: String) {
     prefs(context).edit().putString(KEY_LAST_DEADLINE_REMINDER, key).apply()
+  }
+
+  fun getLastSeenOfflineAlertKey(context: Context): String =
+    prefs(context).getString(KEY_LAST_OFFLINE_ALERT_KEY, "").orEmpty()
+
+  fun setLastSeenOfflineAlertKey(context: Context, key: String) {
+    if (key.isNotBlank()) {
+      prefs(context).edit().putString(KEY_LAST_OFFLINE_ALERT_KEY, key).apply()
+    }
   }
 }

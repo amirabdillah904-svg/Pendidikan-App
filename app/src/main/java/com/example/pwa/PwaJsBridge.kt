@@ -40,6 +40,7 @@ class PwaJsBridge(
   private val onSetBackgroundNotifEnabled: (enabled: Boolean) -> Unit = {},
   private val onSyncLastSeenContentIds: (pengumumanId: String, galeriId: String, userRole: String) -> Unit = { _, _, _ -> },
   private val onTriggerBackgroundCheckNow: () -> Unit = {},
+  private val onClearCacheAndReload: () -> Unit = {},
 ) {
 
   @JavascriptInterface
@@ -198,6 +199,21 @@ class PwaJsBridge(
     com.example.offline.BackgroundSyncPrefs.setAttendanceDeadlinesJson(context, deadlinesJson)
   }
 
+  @JavascriptInterface
+  fun getAppVersionName(): String {
+    return com.example.BuildConfig.VERSION_NAME
+  }
+
+  @JavascriptInterface
+  fun getAppVersionCode(): Int {
+    return com.example.BuildConfig.VERSION_CODE
+  }
+
+  @JavascriptInterface
+  fun clearWebCacheAndReload() {
+    onClearCacheAndReload()
+  }
+
   companion object {
     const val BRIDGE_NAME = "AndroidBridge"
     private val ALLOWED_EXTERNAL_SCHEMES = setOf("https", "http", "whatsapp", "mailto", "tel")
@@ -351,7 +367,7 @@ class PwaJsBridge(
           'getFastLoginData', 'getInitialBundle', 'getRekapData', 'getTodayAttendanceSnapshot', 'getMissingAttendance',
           'getFinancialData', 'getUsersData', 'getWaliSantriUsers', 'getPengumuman', 'getGaleriData',
           'getSaran', 'getSurat', 'getDbData', 'getIzinDigital', 'getSantriTindakan',
-          'getDriveBackupStatus', 'getUserProfilePhoto'
+          'getDriveBackupStatus', 'getUserProfilePhoto', 'getAdminOfflineQueueReport'
         ];
         var SWR_FNS = [
           'getRekapData', 'getTodayAttendanceSnapshot', 'getMissingAttendance',
@@ -557,9 +573,28 @@ class PwaJsBridge(
                     var firstArg = (args && args.length > 0 && args[0] && typeof args[0] === 'object') ? args[0] : null;
                     var isSilentSingleScan = (fnName === 'submitAbsensi' && firstArg && firstArg.isSingleScanUpdate === true);
                     var queueLocally = function() {
+                      var argsStr = '[]';
+                      try { argsStr = JSON.stringify(args || []); } catch (e) {}
                       try {
+                        window.__recentOfflineFingerprints = window.__recentOfflineFingerprints || {};
+                        var fpKey = fnName + '|' + argsStr.slice(0, 600);
+                        var nowFp = Date.now();
+                        if (window.__recentOfflineFingerprints[fpKey] && (nowFp - window.__recentOfflineFingerprints[fpKey]) < 1500) {
+                          if (typeof onSuccess === 'function') {
+                            setTimeout(function() {
+                              onSuccess({
+                                success: true,
+                                offlineQueued: true,
+                                duplicate: true,
+                                message: 'Data sudah berada di antrean offline.'
+                              });
+                            }, 20);
+                          }
+                          return;
+                        }
+                        window.__recentOfflineFingerprints[fpKey] = nowFp;
                         if (window.AndroidBridge && typeof window.AndroidBridge.enqueueOfflineWrite === 'function') {
-                          window.AndroidBridge.enqueueOfflineWrite(opId, fnName, JSON.stringify(args), label);
+                          window.AndroidBridge.enqueueOfflineWrite(opId, fnName, argsStr, label);
                         }
                       } catch (e) {}
                       if (isSilentSingleScan) {

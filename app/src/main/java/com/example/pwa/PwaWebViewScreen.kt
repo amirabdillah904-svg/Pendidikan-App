@@ -466,6 +466,12 @@ fun PwaWebViewScreen(
                   onTriggerBackgroundCheckNow = {
                     viewModel.triggerBackgroundWorkNow()
                   },
+                  onClearCacheAndReload = {
+                    post {
+                      clearCache(true)
+                      loadUrl(PwaAssetInterceptor.ENTRY_URL)
+                    }
+                  },
                 )
               addJavascriptInterface(jsBridge, PwaJsBridge.BRIDGE_NAME)
 

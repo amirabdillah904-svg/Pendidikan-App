@@ -1348,44 +1348,114 @@
 
     if (!container) return;
 
+    let localHtml = '';
     if (!global.AndroidBridge) {
-      container.innerHTML = '<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center text-xs text-slate-500">Antrean penyimpanan offline lokal aktif di aplikasi APK Android.</div>';
-      return;
-    }
+      localHtml = '<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center text-xs text-slate-500">Antrean penyimpanan lokal aktif pada aplikasi Android APK.</div>';
+    } else if (total === 0) {
+      localHtml = '<div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/50 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-cloud-check mr-1.5"></i>Perangkat ini bersih: tidak ada data offline tertunda.</div>';
+    } else {
+      localHtml = cachedOfflineQueue.map(op => {
+        const isFailed = op.status === 'FAILED';
+        const isSyncing = op.status === 'SYNCING';
+        const statusBadge = isSyncing
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">Mengunggah...</span>'
+          : (isFailed
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Mangkrak / Gagal (' + (op.retryCount || 1) + 'x)</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Menunggu</span>');
 
-    if (total === 0) {
-      container.innerHTML = '<div class="p-5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200/60 dark:border-emerald-800/50 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-cloud-check mr-1.5"></i>Tidak ada data offline yang mangkrak. Seluruh data sudah masuk ke Google Sheet.</div>';
-      return;
-    }
+        const senderText = op.petugas ? (' • Petugas: ' + escHtml(op.petugas)) : '';
+        const errHtml = op.lastError ? `<div class="text-[10px] text-red-600 dark:text-red-400 mt-0.5 truncate"><i class="fa-solid fa-circle-exclamation mr-1"></i>${escHtml(op.lastError)}</div>` : '';
+        const safeId = escHtml(op.clientOpId).replace(/'/g, "\\'");
 
-    container.innerHTML = cachedOfflineQueue.map(op => {
-      const isFailed = op.status === 'FAILED';
-      const isSyncing = op.status === 'SYNCING';
-      const statusBadge = isSyncing
-        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Mengunggah...</span>'
-        : (isFailed
-          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Mangkrak / Gagal (' + (op.retryCount || 1) + 'x)</span>'
-          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Menunggu</span>');
-
-      const senderText = op.petugas ? (' • Petugas: ' + escHtml(op.petugas)) : '';
-      const errHtml = op.lastError ? `<div class="text-[10px] text-red-600 dark:text-red-400 mt-0.5 truncate"><i class="fa-solid fa-circle-exclamation mr-1"></i>${escHtml(op.lastError)}</div>` : '';
-      const safeId = escHtml(op.clientOpId).replace(/'/g, "\\'");
-
-      return `<div class="p-3 rounded-xl border ${isFailed ? 'border-red-200 dark:border-red-900/70 bg-red-50/40 dark:bg-red-950/20' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50'} flex items-center justify-between gap-2.5">
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escHtml(op.summaryLabel || op.fnName)}</span>
-            ${statusBadge}
+        return `<div class="p-3 rounded-xl border ${isFailed ? 'border-red-200 dark:border-red-900/70 bg-red-50/40 dark:bg-red-950/20' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50'} flex items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escHtml(op.summaryLabel || op.fnName)}</span>
+              ${statusBadge}
+            </div>
+            <div class="text-[10px] text-slate-500 mt-0.5">${formatTimeMs(op.createdAt)}${senderText}</div>
+            ${errHtml}
           </div>
-          <div class="text-[10px] text-slate-500 mt-0.5">${formatTimeMs(op.createdAt)}${senderText}</div>
-          ${errHtml}
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="window.AlRifaieAdminSettings.retrySingleOffline('${safeId}')" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-[11px] font-bold inline-flex items-center gap-1" title="Unggah Manual"><i class="fa-solid fa-cloud-arrow-up"></i><span>Unggah</span></button>
+            <button type="button" onclick="window.AlRifaieAdminSettings.deleteOfflineItem('${safeId}')" class="min-w-[38px] min-h-[38px] rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 hover:bg-red-100 inline-flex items-center justify-center" title="Hapus Antrean"><i class="fa-solid fa-trash text-[11px]"></i></button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    container.innerHTML = `<div class="space-y-3">
+      <div class="space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Antrean Lokal Perangkat Ini</div>
+        ${localHtml}
+      </div>
+      <div class="pt-2 border-t border-slate-200 dark:border-slate-700/80 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Laporan Antrean &amp; Sinkronisasi Semua User</div>
+          <span id="globalOfflineServerBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Memuat...</span>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="window.AlRifaieAdminSettings.retrySingleOffline('${safeId}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold inline-flex items-center gap-1" title="Unggah Manual"><i class="fa-solid fa-cloud-arrow-up"></i><span>Unggah</span></button>
-          <button type="button" onclick="window.AlRifaieAdminSettings.deleteOfflineItem('${safeId}')" class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 hover:bg-red-100 inline-flex items-center justify-center" title="Hapus Antrean"><i class="fa-solid fa-trash text-[11px]"></i></button>
-        </div>
-      </div>`;
-    }).join('');
+        <div id="globalServerOfflineReportList" class="space-y-2 text-xs text-slate-500">Memuat laporan lintas pengguna...</div>
+      </div>
+    </div>`;
+
+    loadGlobalServerOfflineReport();
+  }
+
+  function loadGlobalServerOfflineReport() {
+    const listEl = document.getElementById('globalServerOfflineReportList');
+    const badgeEl = document.getElementById('globalOfflineServerBadge');
+    if (!listEl) return;
+    try {
+      if (!global.google || !global.google.script || !global.google.script.run || typeof global.google.script.run.getAdminOfflineQueueReport !== 'function') {
+        listEl.innerHTML = '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center text-[11px] text-slate-500">Hubungkan ke backend Apps Script terbaru untuk melihat laporan sinkronisasi lintas user.</div>';
+        if (badgeEl) badgeEl.innerText = 'Perlu Deploy';
+        return;
+      }
+      global.google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.success || !Array.isArray(res.items)) {
+            listEl.innerHTML = '<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-center text-[11px] text-amber-700 dark:text-amber-300">Pastikan <code>Code.gs</code> terbaru sudah di-deploy agar log sinkron lintas user aktif.</div>';
+            if (badgeEl) badgeEl.innerText = 'Belum Aktif';
+            return;
+          }
+          const failedCnt = Number(res.failedCount) || 0;
+          const pendingCnt = Number(res.pendingCount) || 0;
+          if (badgeEl) {
+            badgeEl.className = failedCnt > 0
+              ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300'
+              : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300';
+            badgeEl.innerText = failedCnt > 0 ? (failedCnt + ' Gagal / ' + pendingCnt + ' Tunda') : (res.items.length + ' Log Tercatat');
+          }
+          if (!res.items.length) {
+            listEl.innerHTML = '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center text-[11px] text-slate-500">Belum ada riwayat antrean offline lintas pengguna.</div>';
+            return;
+          }
+          listEl.innerHTML = res.items.slice(0, 20).map(it => {
+            const st = String(it.status || 'OK').toUpperCase();
+            const badge = st === 'FAILED'
+              ? '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-red-100 text-red-700">Gagal</span>'
+              : (st === 'PENDING'
+                ? '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-100 text-amber-800">Antrean</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-100 text-emerald-700">Tersinkron</span>');
+            const sender = it.petugas ? ('<b>' + escHtml(it.petugas) + '</b>' + (it.role ? ' (' + escHtml(it.role) + ')' : '')) : 'Pengguna';
+            const dt = it.timestamp ? formatTimeMs(Date.parse(it.timestamp)) : '-';
+            const errHtml = it.error ? `<div class="text-[10px] text-red-600 dark:text-red-400 mt-0.5 truncate">${escHtml(it.error)}</div>` : '';
+            return `<div class="p-2.5 rounded-xl border ${st === 'FAILED' ? 'border-red-200 dark:border-red-900/60 bg-red-50/35 dark:bg-red-950/15' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40'}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11.5px] font-bold text-slate-800 dark:text-slate-100 truncate">${escHtml(it.summary || it.fnName)}</span>
+                ${badge}
+              </div>
+              <div class="text-[10px] text-slate-500 mt-0.5">${sender} &bull; ${dt}</div>
+              ${errHtml}
+            </div>`;
+          }).join('');
+        })
+        .withFailureHandler(() => {
+          listEl.innerHTML = '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center text-[11px] text-slate-500">Laporan server sedang tidak dapat dijangkau (mode offline).</div>';
+          if (badgeEl) badgeEl.innerText = 'Offline';
+        })
+        .getAdminOfflineQueueReport(30);
+    } catch (e) {}
   }
 
   function toggleAutoUploadOffline(checked) {
@@ -1625,12 +1695,20 @@
       saveDriveConfigLocal(settingsObj.driveConfig);
       populateDriveSettingsForm();
     }
+    if (settingsObj.updateConfig && typeof settingsObj.updateConfig === 'object') {
+      if (global.AlRifaieUpdate && typeof global.AlRifaieUpdate.onSettingsFromServer === 'function') {
+        global.AlRifaieUpdate.onSettingsFromServer(settingsObj);
+      }
+    }
     renderUnifiedPengurusTable();
   }
 
   function onAdminTabOpened() {
     populateDeadlineSettingsForm();
     populateDriveSettingsForm();
+    if (global.AlRifaieUpdate && typeof global.AlRifaieUpdate.populateAdminForm === 'function') {
+      global.AlRifaieUpdate.populateAdminForm();
+    }
     renderRolePermissionsUI();
     loadWaliSantriAccounts();
     renderUnifiedPengurusTable();

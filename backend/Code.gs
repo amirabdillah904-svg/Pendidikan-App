@@ -335,6 +335,10 @@ function syncOfflineBatch(items) {
         continue;
       }
 
+      const petugas = String(item.petugas || (args[0] && args[0].petugas) || '').trim();
+      const role = String(item.role || (args[0] && args[0].role) || '').trim();
+      const summary = String(item.summary || item.summaryLabel || fnName).trim();
+
       if (isOpAlreadySynced_(clientOpId)) {
         duplicateCount++;
         results.push({
@@ -349,14 +353,16 @@ function syncOfflineBatch(items) {
         const res = dispatchApiCall_(fnName, args);
         const rejected = res && typeof res === 'object' && res.success === false;
         if (rejected) {
+          const errMsg = String(res.message || res.error || 'Operasi ditolak oleh server.');
+          recordSyncedOp_(clientOpId, fnName, 'FAILED', { petugas: petugas, role: role, summary: summary, error: errMsg });
           failedCount++;
           results.push({
             clientOpId: clientOpId,
             ok: false,
-            error: res.message || res.error || 'Operasi ditolak oleh server.'
+            error: errMsg
           });
         } else {
-          recordSyncedOp_(clientOpId, fnName, 'OK');
+          recordSyncedOp_(clientOpId, fnName, 'OK', { petugas: petugas, role: role, summary: summary, error: '' });
           syncedCount++;
           results.push({
             clientOpId: clientOpId,
@@ -366,11 +372,13 @@ function syncOfflineBatch(items) {
           });
         }
       } catch (err) {
+        const errMsg = err && err.message ? err.message : String(err);
+        recordSyncedOp_(clientOpId, fnName, 'FAILED', { petugas: petugas, role: role, summary: summary, error: errMsg });
         failedCount++;
         results.push({
           clientOpId: clientOpId,
           ok: false,
-          error: err && err.message ? err.message : String(err)
+          error: errMsg
         });
       }
     }
@@ -478,7 +486,10 @@ function dispatchApiCall_(fnName, args) {
     saveDriveBackupConfig: saveDriveBackupConfig,
     backupSuratPdfToDrive: backupSuratPdfToDrive,
     getUserProfilePhoto: getUserProfilePhoto,
-    saveUserProfilePhoto: saveUserProfilePhoto
+    saveUserProfilePhoto: saveUserProfilePhoto,
+    // Cross-User Offline Queue & Sync Report (Admin)
+    reportOfflineQueueStatus: reportOfflineQueueStatus,
+    getAdminOfflineQueueReport: getAdminOfflineQueueReport
   };
 
   const targetFn = allowedFns[fnName];
@@ -844,28 +855,129 @@ function getOrCreateSyncLogSheet_() {
 function isOpAlreadySynced_(clientOpId) {
   if (!clientOpId) return false;
   const cache = CacheService.getScriptCache();
-  if (cache.get('sync_' + clientOpId)) return true;
+  if (cache.get('sync_ok_' + clientOpId)) return true;
 
   const sheet = getOrCreateSyncLogSheet_();
   const lastRow = sheet.getLastRow();
   if (lastRow <= 1) return false;
 
   const startRow = Math.max(2, lastRow - 1000);
-  const values = sheet.getRange(startRow, 1, lastRow - startRow + 1, 1).getValues();
+  const values = sheet.getRange(startRow, 1, lastRow - startRow + 1, 3).getValues();
   for (let i = values.length - 1; i >= 0; i--) {
-    if (String(values[i][0]) === clientOpId) {
-      cache.put('sync_' + clientOpId, '1', 21600);
+    if (String(values[i][0]) === clientOpId && String(values[i][2] || '').toUpperCase() === 'OK') {
+      cache.put('sync_ok_' + clientOpId, '1', 21600);
       return true;
     }
   }
   return false;
 }
 
-function recordSyncedOp_(clientOpId, fnName, status) {
+function recordSyncedOp_(clientOpId, fnName, status, meta) {
   if (!clientOpId) return;
+  const m = meta && typeof meta === 'object' ? meta : {};
   const sheet = getOrCreateSyncLogSheet_();
-  sheet.appendRow([clientOpId, fnName, status, new Date().toISOString()]);
-  CacheService.getScriptCache().put('sync_' + clientOpId, '1', 21600);
+  const st = String(status || 'OK').toUpperCase();
+  sheet.appendRow([
+    clientOpId,
+    fnName || '',
+    st,
+    new Date().toISOString(),
+    safeSheetCell_(m.petugas || '', 80),
+    safeSheetCell_(m.role || '', 40),
+    safeSheetCell_(m.summary || fnName || '', 160),
+    safeSheetCell_(m.error || '', 240)
+  ]);
+  if (st === 'OK') {
+    CacheService.getScriptCache().put('sync_ok_' + clientOpId, '1', 21600);
+  }
+}
+
+/**
+ * Menerima laporan antrean offline yang gagal/mangkrak dari perangkat user manapun
+ * agar seluruh data mangkrak muncul pada notifikasi & panel Admin.
+ */
+function reportOfflineQueueStatus(payload) {
+  return withScriptLock_(10000, function () {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const list = Array.isArray(p.items) ? p.items : (Array.isArray(payload) ? payload : []);
+    if (!list.length) return { success: true, recorded: 0 };
+    const sheet = getOrCreateSyncLogSheet_();
+    let recorded = 0;
+    list.slice(0, 30).forEach(function (it) {
+      if (!it || !it.clientOpId) return;
+      const opId = String(it.clientOpId).trim();
+      const fnName = String(it.fn || it.fnName || '').trim();
+      const status = String(it.status || 'FAILED').toUpperCase();
+      if (status === 'OK' && isOpAlreadySynced_(opId)) return;
+      sheet.appendRow([
+        opId,
+        fnName,
+        status,
+        new Date().toISOString(),
+        safeSheetCell_(it.petugas || '', 80),
+        safeSheetCell_(it.role || '', 40),
+        safeSheetCell_(it.summary || fnName || '', 160),
+        safeSheetCell_(it.error || '', 240)
+      ]);
+      recorded++;
+    });
+    return { success: true, recorded: recorded };
+  });
+}
+
+/**
+ * Mengambil ringkasan terbaru SyncLog lintas seluruh pengguna untuk Admin.
+ */
+function getAdminOfflineQueueReport(limit) {
+  try {
+    const maxItems = Math.max(10, Math.min(120, Number(limit) || 50));
+    const sheet = getOrCreateSyncLogSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow <= 1) {
+      return { success: true, total: 0, failedCount: 0, pendingCount: 0, okCount: 0, items: [] };
+    }
+    const cols = Math.max(4, Math.min(8, sheet.getLastColumn()));
+    const startRow = Math.max(2, lastRow - 250);
+    const values = sheet.getRange(startRow, 1, lastRow - startRow + 1, cols).getValues();
+
+    // Deduplicate by clientOpId keeping the latest status row
+    const latestById = {};
+    for (let i = 0; i < values.length; i++) {
+      const row = values[i];
+      const opId = String(row[0] || '').trim();
+      if (!opId) continue;
+      latestById[opId] = {
+        clientOpId: opId,
+        fnName: String(row[1] || '').trim(),
+        status: String(row[2] || 'OK').trim().toUpperCase(),
+        timestamp: String(row[3] || '').trim(),
+        petugas: String(row[4] || '').trim(),
+        role: String(row[5] || '').trim(),
+        summary: String(row[6] || row[1] || '').trim(),
+        error: String(row[7] || '').trim()
+      };
+    }
+
+    const allItems = Object.keys(latestById).map(function (k) { return latestById[k]; });
+    allItems.sort(function (a, b) {
+      return String(b.timestamp).localeCompare(String(a.timestamp));
+    });
+
+    const failedCount = allItems.filter(function (x) { return x.status === 'FAILED'; }).length;
+    const pendingCount = allItems.filter(function (x) { return x.status === 'PENDING'; }).length;
+    const okCount = allItems.filter(function (x) { return x.status === 'OK'; }).length;
+
+    return {
+      success: true,
+      total: allItems.length,
+      failedCount: failedCount,
+      pendingCount: pendingCount,
+      okCount: okCount,
+      items: allItems.slice(0, maxItems)
+    };
+  } catch (e) {
+    return { success: false, error: e.message || String(e), items: [] };
+  }
 }
 
 // =========================================================================
@@ -1266,6 +1378,8 @@ function buildPublicSettings_(rawSettings) {
     if (rawDl) out.attendanceDeadlines = JSON.parse(rawDl);
     if (rawRp) out.rolePermissions = JSON.parse(rawRp);
     if (rawSp) out.staffPermissionOverrides = JSON.parse(rawSp);
+    const rawUpd = props.getProperty('ALRIFAIE_UPDATE_CONFIG');
+    if (rawUpd) out.updateConfig = JSON.parse(rawUpd);
     out.driveConfig = getDriveBackupConfig_();
   } catch (e) {}
   return out;
@@ -1292,6 +1406,9 @@ function updateAppSettings(newSettings) {
     if (payload.driveConfig && typeof payload.driveConfig === 'object') {
       saveDriveBackupConfig(payload.driveConfig);
     }
+    if (payload.updateConfig && typeof payload.updateConfig === 'object') {
+      props.setProperty('ALRIFAIE_UPDATE_CONFIG', JSON.stringify(payload.updateConfig));
+    }
   } catch (propErr) {
     Logger.log('Info simpan extra settings: ' + propErr);
   }
@@ -1300,6 +1417,7 @@ function updateAppSettings(newSettings) {
   delete payload.rolePermissions;
   delete payload.staffPermissionOverrides;
   delete payload.driveConfig;
+  delete payload.updateConfig;
 
   if (payload.logoUrl && String(payload.logoUrl).indexOf('data:image') === 0) {
     payload.logoUrl = saveImageToDrive_(payload.logoUrl, 'logo_app_' + Date.now() + '.jpg', 'Media_Aplikasi');
@@ -2155,8 +2273,21 @@ function submitAbsensi(payload) {
   return withScriptLock_(15000, function () {
     const p = payload && typeof payload === 'object' ? payload : {};
     const items = Array.isArray(p.items) ? p.items : [];
+    const targetLabel = String(p.target || '').trim();
+    if (!targetLabel) {
+      return { success: false, message: 'Pastikan semua terisi (target kamar/kelas kosong).' };
+    }
     if (items.length === 0) {
-      return { success: false, message: 'Daftar absensi kosong.' };
+      return { success: false, message: 'Pastikan semua terisi (daftar absensi kosong).' };
+    }
+    // Tolak entri kosong agar tidak ada data kosong masuk ke Google Sheet
+    for (let idx = 0; idx < items.length; idx++) {
+      const it = items[idx] || {};
+      const nm = String(it.nama || '').trim();
+      const st = String(it.kehadiran || '').trim();
+      if (!nm || !st || !/^(hadir|izin|alpa)$/i.test(st)) {
+        return { success: false, message: 'Pastikan semua terisi lengkap (Hadir, Izin, atau Alpa).' };
+      }
     }
 
     const sheetName = getAttendanceSheetName_(p.type);
@@ -2170,7 +2301,6 @@ function submitAbsensi(payload) {
     const tglParts = tglSesi.split('-');
     const tahun = tglParts[0] || Utilities.formatDate(now, TIMEZONE_WIB, 'yyyy');
     const bulan = tglParts[1] || Utilities.formatDate(now, TIMEZONE_WIB, 'MM');
-    const targetLabel = String(p.target || '').trim();
     const targetNorm = normGroupKey_(targetLabel);
     const idSesi = targetLabel.replace(/\s+/g, '') + '_' + tglSesi;
 

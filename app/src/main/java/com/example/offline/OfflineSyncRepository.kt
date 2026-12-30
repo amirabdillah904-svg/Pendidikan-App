@@ -49,17 +49,37 @@ class OfflineSyncRepository(
     summaryLabel: String,
   ): Int =
     withContext(Dispatchers.IO) {
+      val cleanFn = fnName.trim()
+      if (cleanFn.isBlank() || argsJson.isBlank()) {
+        return@withContext dao.getPendingCountOnce()
+      }
+      if (!isValidWritePayload(cleanFn, argsJson)) {
+        return@withContext dao.getPendingCountOnce()
+      }
+
       val now = System.currentTimeMillis()
+      val dedupKey = buildCanonicalDedupKey(cleanFn, argsJson)
+      val existingList = dao.getAllPendingOperations()
+      val matchingExisting =
+        existingList.firstOrNull { op ->
+          op.status != SyncStatus.SYNCING &&
+            op.fnName == cleanFn &&
+            buildCanonicalDedupKey(op.fnName, op.argsJson) == dedupKey
+        }
+
+      val targetOpId = matchingExisting?.clientOpId ?: clientOpId.ifBlank { "op_${now}" }
+      val createdAt = matchingExisting?.createdAt ?: now
+
       dao.upsertPendingOperation(
         PendingSyncEntity(
-          clientOpId = clientOpId,
-          fnName = fnName,
+          clientOpId = targetOpId,
+          fnName = cleanFn,
           argsJson = argsJson,
-          summaryLabel = summaryLabel,
+          summaryLabel = summaryLabel.ifBlank { buildSummaryLabel(cleanFn, argsJson) },
           status = SyncStatus.PENDING,
           retryCount = 0,
           lastError = null,
-          createdAt = now,
+          createdAt = createdAt,
           updatedAt = now,
         )
       )
@@ -91,6 +111,42 @@ class OfflineSyncRepository(
   suspend fun getAllPendingOperationsOnce(): List<PendingSyncEntity> =
     withContext(Dispatchers.IO) {
       dao.getAllPendingOperations()
+    }
+
+  /**
+   * Reports stalled/failed local offline items to the central Google Sheet SyncLog
+   * so Admin notifications & dashboard display mangkrak queues from any user's phone.
+   */
+  suspend fun reportFailedQueueToServer(items: List<PendingSyncEntity>) =
+    withContext(Dispatchers.IO) {
+      val failedItems = items.filter { it.status == SyncStatus.FAILED || it.retryCount > 0 }
+      if (failedItems.isEmpty()) return@withContext
+      runCatching {
+        val arr = JSONArray()
+        failedItems.take(25).forEach { op ->
+          val meta = extractSenderMetadata(op.fnName, op.argsJson)
+          arr.put(
+            JSONObject().apply {
+              put("clientOpId", op.clientOpId)
+              put("fn", op.fnName)
+              put("status", if (op.status == SyncStatus.FAILED) "FAILED" else "PENDING")
+              put("summary", op.summaryLabel)
+              put("petugas", meta.first)
+              put("role", meta.second)
+              put("error", op.lastError.orEmpty().take(240))
+              put("retryCount", op.retryCount)
+              put("createdAt", op.createdAt)
+            }
+          )
+        }
+        val req =
+          JSONObject().apply {
+            put("action", "reportOfflineQueueStatus")
+            put("fn", "reportOfflineQueueStatus")
+            put("args", JSONArray().put(JSONObject().put("items", arr)))
+          }
+        postJsonToGas(req.toString())
+      }
     }
 
   suspend fun syncSingleOperationById(clientOpId: String): SyncRunResult =
@@ -188,11 +244,15 @@ class OfflineSyncRepository(
       val batchArray = JSONArray()
       items.forEach { item ->
         val argsArr = parseArgsArray(item.argsJson)
+        val meta = extractSenderMetadata(item.fnName, item.argsJson)
         batchArray.put(
           JSONObject().apply {
             put("clientOpId", item.clientOpId)
             put("fn", item.fnName)
             put("args", argsArr)
+            put("summary", item.summaryLabel)
+            put("petugas", meta.first)
+            put("role", meta.second)
             put("createdAt", item.createdAt)
           }
         )
@@ -258,11 +318,15 @@ class OfflineSyncRepository(
   private fun sendSingleOperation(item: PendingSyncEntity): String? {
     return try {
       val argsArr = parseArgsArray(item.argsJson)
+      val meta = extractSenderMetadata(item.fnName, item.argsJson)
       val requestJson =
         JSONObject().apply {
           put("action", item.fnName)
           put("fn", item.fnName)
           put("clientOpId", item.clientOpId)
+          put("petugas", meta.first)
+          put("role", meta.second)
+          put("summary", item.summaryLabel)
           put("args", argsArr)
           if (argsArr.length() > 0) {
             put("payload", argsArr.get(0))
@@ -313,6 +377,105 @@ class OfflineSyncRepository(
         JSONArray(argsJson)
       } catch (_: Exception) {
         JSONArray()
+      }
+    }
+
+    fun isValidWritePayload(fnName: String, argsJson: String): Boolean {
+      val args = parseArgsArray(argsJson)
+      return when (fnName) {
+        "submitAbsensi" -> {
+          val obj = args.optJSONObject(0) ?: return false
+          val target = obj.optString("target").trim()
+          val items = obj.optJSONArray("items") ?: return false
+          target.isNotBlank() && items.length() > 0
+        }
+        "savePengumuman" -> args.optString(0).trim().isNotBlank()
+        "saveSaran" -> args.optString(0).trim().isNotBlank() || args.optJSONObject(0) != null
+        "saveFinancialData" -> args.optJSONObject(0) != null
+        "saveIzinDigital" -> args.optJSONObject(0)?.optString("namaSantri")?.trim().orEmpty().isNotBlank()
+        else -> true
+      }
+    }
+
+    fun extractSenderMetadata(fnName: String, argsJson: String): Pair<String, String> {
+      val args = parseArgsArray(argsJson)
+      val firstObj = args.optJSONObject(0)
+      val petugas =
+        firstObj?.optString("petugas")?.takeIf { it.isNotBlank() }
+          ?: firstObj?.optString("penulis")?.takeIf { it.isNotBlank() }
+          ?: firstObj?.optString("pengirim")?.takeIf { it.isNotBlank() }
+          ?: args.optString(1).takeIf { fnName == "savePengumuman" || fnName == "saveSaran" }
+          ?: ""
+      val role = firstObj?.optString("role").orEmpty()
+      return petugas.trim() to role.trim()
+    }
+
+    /**
+     * Generates a deterministic deduplication key so retrying or re-submitting the same logical
+     * offline action replaces the existing PENDING/FAILED row instead of stacking duplicates.
+     */
+    fun buildCanonicalDedupKey(fnName: String, argsJson: String): String {
+      val args = parseArgsArray(argsJson)
+      val firstObj = args.optJSONObject(0)
+      fun norm(v: String?): String = v.orEmpty().trim().lowercase().replace(Regex("\\s+"), " ")
+      return when (fnName) {
+        "submitAbsensi" -> {
+          val type = norm(firstObj?.optString("type"))
+          val tgl = norm(firstObj?.optString("tglSesi"))
+          val target = norm(firstObj?.optString("target"))
+          val isSingle = firstObj?.optBoolean("isSingleScanUpdate", false) == true
+          val itemsArr = firstObj?.optJSONArray("items")
+          val names =
+            buildList {
+              if (itemsArr != null) {
+                for (i in 0 until itemsArr.length()) {
+                  val nm = norm(itemsArr.optJSONObject(i)?.optString("nama"))
+                  if (nm.isNotBlank()) add(nm)
+                }
+              }
+            }.sorted()
+          if (isSingle && names.isNotEmpty()) {
+            "submitAbsensi|single|$type|$tgl|$target|${names.first()}"
+          } else {
+            "submitAbsensi|batch|$type|$tgl|$target|${names.joinToString(",")}"
+          }
+        }
+        "saveFinancialData" -> {
+          val cat = norm(args.optString(1))
+          val idOrTgl = norm(firstObj?.optString("id")).ifBlank { norm(firstObj?.optString("tanggal")) }
+          val ket = norm(firstObj?.optString("keterangan"))
+          val nom = norm(firstObj?.optString("nominal"))
+          "saveFinancialData|$cat|$idOrTgl|$ket|$nom"
+        }
+        "savePengumuman" -> "savePengumuman|${norm(args.optString(0))}|${norm(args.optString(1))}"
+        "saveSaran" -> "saveSaran|${norm(args.optString(0))}|${norm(args.optString(1))}"
+        "saveGaleriData" -> {
+          val id = norm(firstObj?.optString("id"))
+          val cap = norm(firstObj?.optString("caption"))
+          val tag = norm(firstObj?.optString("tag"))
+          "saveGaleriData|$id|$tag|$cap"
+        }
+        "saveSuratData" -> {
+          val id = norm(firstObj?.optString("id"))
+          val no = norm(firstObj?.optString("nomorSurat"))
+          val per = norm(firstObj?.optString("perihal"))
+          "saveSuratData|$id|$no|$per"
+        }
+        "saveIzinDigital" -> {
+          val id = norm(firstObj?.optString("id"))
+          val nm = norm(firstObj?.optString("namaSantri"))
+          val tgl = norm(firstObj?.optString("tglMulai"))
+          "saveIzinDigital|$id|$nm|$tgl"
+        }
+        "updateIzinDigitalStatus" -> "updateIzinDigitalStatus|${norm(args.optString(0))}|${norm(args.optString(1))}"
+        "saveDbData" -> {
+          val dbType = norm(args.optString(0))
+          val obj = args.optJSONObject(1)
+          val idOrName = norm(obj?.optString("id")).ifBlank { norm(obj?.optString("nama")) }
+          "saveDbData|$dbType|$idOrName"
+        }
+        "updateAppSettings" -> "updateAppSettings|singleton"
+        else -> "$fnName|${norm(argsJson).hashCode()}"
       }
     }
 

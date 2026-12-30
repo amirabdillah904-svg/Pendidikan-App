@@ -1,11 +1,13 @@
-const CACHE_NAME = 'alrifaie-pwa-v31';
+const CACHE_NAME = 'alrifaie-pwa-v33';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './version.json',
   './qr-lib.js',
   './admin-settings-module.js',
   './nfc-qr-module.js',
   './smart-features-module.js',
+  './app-update-module.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -20,7 +22,17 @@ self.addEventListener('install', (event) => {
       .then((cache) => cache.addAll(CORE_ASSETS))
       .catch(() => {})
   );
-  self.skipWaiting();
+  // Biarkan SW baru menunggu jika halaman sudah dikontrol SW lama,
+  // agar notifikasi "Pembaruan Tersedia" dapat tampil rapi lalu aktif saat user klik Perbarui.
+  if (!self.registration || !self.registration.active) {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -33,6 +45,13 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || event.request.url.includes('script.google.com')) {
+    return;
+  }
+  // version.json selalu ambil langsung dari jaringan agar deteksi update akurat
+  if (/version\.json(\?|$)/i.test(event.request.url)) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request))
+    );
     return;
   }
   event.respondWith(
